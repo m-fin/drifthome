@@ -5,6 +5,7 @@ Local only. Nothing is pushed or posted. Free stack: three.js 0.186.1 (from npm,
 ## Files
 | file | role |
 |---|---|
+| `settings.mjs` | Pure player settings (no DOM, no sim): defaults, versioned `localStorage` parse (`drifthome.settings.v1`), look scale for mouse / touch drag / right stick, and stick deadzone. Live input only. The sim, the pilot, and `?demo=1` do not import it. |
 | `game.mjs` | Pure, deterministic sim with no three.js. `reset(seed, {m1})`: M2 by default, `{m1: true}` = old cabin-only run (reproduces the M1 logs). `reset(seed)`, `step(action)`, `observe()`. Fixed `DT = 1/60` s. Modes: sleep → walk (gravity) → float (zero-g, thrust + light damping). Sphere collision vs cabin, doorway, cockpit; capsule-vs-box collision with sliding against every prop in `LAYOUT.props` (`propOverlaps(pos)` for tests). Fires `wake`, `float_start`, `cockpit_reach`, `window_look` from state checks. |
 | `pilot.mjs` | Scripted waypoint pilot with seeded jitter (pause lengths, waypoint offsets). M2: same cabin path to the cockpit, then sit -> `flightPilot` flies `world.route` (speed governor + gravity compensation) -> unbuckle -> float back to the window. |
 | `world.mjs` | M2 seeded world + ship constants, shared by sim, pilot and renderer: Hearth Dock bay, nebula sphere, asteroid field (230 seeded rocks kept off the route, plus the scripted `tumbler` rock 5.5 m off the line), planet Ember (r 900 m) with the landing pad, sky dock station + port. |
@@ -12,7 +13,7 @@ Local only. Nothing is pushed or posted. Free stack: three.js 0.186.1 (from npm,
 | `director.mjs` | `m2View(obs, events)`: event-driven camera cuts for capture and stills (M1 logs keep the old cabin cuts). |
 | `stills_m2.mjs` | `node stills_m2.mjs [seed] [names]` -> `stills/m2/*.png` at 1280x720 (env `W`, `H`, `OUT`). One Chrome, sim stepped headless, one frame per still. |
 | `render.mjs` | Three.js `render(obs, view)`. Cabin (12×4×10 m) with warm point lights, rug, bunk, shelf, crates, plant, table + mug, 8 yellow handholds, a window to a seeded starfield + nebula sprites + distant planet, a doorway to the cockpit (console, seat, front window). Bolt is built from primitives. Views: `follow`, `wide`, `cockpit`, `window`. |
-| `index.html` | Live play: `?seed=1&view=follow`. Still: `&t=SEC&w=1280&h=720` steps the sim to t, renders one frame, then sets title `READY`. `&hud=0` hides the HUD. `&colliders=1` (or the B key) draws every collision box and Bolt's hull. |
+| `index.html` | Live play: `?seed=1&view=follow`. Still: `&t=SEC&w=1280&h=720` steps the sim to t, renders one frame, then sets title `READY`. `&hud=0` hides the HUD. `&colliders=1` (or the B key) draws every collision box and Bolt's hull. G, Esc, or the gear opens Settings (look sensitivity, invert Y, stick deadzone); saved settings apply to live input only. |
 | `run.mjs` | `node run.mjs <seed>` → `runs/events_seed<seed>.json` (M2, headless, ~1 s, ends 4 s after `window_look`). `--m1` writes the old cabin run to `runs/m1/` (11 s hold). |
 | `tests/playtest_collision.mjs` | Headless collision playtest (v3: + I, cockpit side of the door wall): 298 push+back-out tests (each prop, 8 directions, walking and floating), slides, reachability (cockpit, bed, window), pilot seeds 1-8 M1+M2 (hull and mesh), 36 Self-Driving hand-off cases, Self-Driving from the bunk. Exit 0 = pass. |
 | `tests/render_check.mjs` | One headless Chrome: z-fighting sweeps (ID-pass A->B->A flips), shadow-shimmer sweeps, follow-camera jumps per frame (Ep1 + M2 runs), optional before/after (`--old DIR`), stills (`--stills DIR`), capture contract on extracted bundles (`--bundle name=dir`). |
@@ -22,6 +23,7 @@ Local only. Nothing is pushed or posted. Free stack: three.js 0.186.1 (from npm,
 | `tests/capture_cam_identity.mjs` | `--ref DIR [--seeds N]`: capture camera (position + rotation, every frame) stepped exactly like capture.html with drawing stubbed, Ep1 M1 + M2, seeds 1-N (default 8), 16:9 + 9:16, vs a reference tree. Exits 1 if any frame differs. |
 | `tests/cockpit_stills.mjs` | Before/after cockpit-visit framing stills rendered through capture.html from t=0 (real camera history). |
 | `tests/bolt_mesh.mjs` | Bolt's mesh posed in node so tests can check the visible mesh, not just the hull. |
+| `tests/settings.mjs` | Node checks for settings parse fallbacks, look scale, and deadzone math. The default deadzone matches the old 0.15. Wired into `npm test`. |
 | `runs/make_m1_bundle.py` | Ep1 (M1) re-capture bundle -> `out/capture_m1/drifthome_ep1_m1_game.tar`, validated offline like the M2 one. |
 | `vendor/three.module.js`, `vendor/three.core.js` | Local three.js. |
 
@@ -51,7 +53,7 @@ see `runs/M2_CAPTURE_PLAN.md`. `capture.html` also has `cap.still(tick, view)` f
 From the seat, W launches (and lifts off the pad), the mouse or arrows steer, Shift boosts, and the exterior chase camera
 takes over while the ship is in flight or on the pad. Unbuckling during a coast leaves Bolt in the cabin; the window sky
 (free play only) turns with the ship and keeps Ember in view. `&m1=1` is the old cabin-only sandbox. `&t=SEC` / `&demo=1`
-still play the seeded pilot. Touch controls show on a coarse pointer, a narrow touch screen, or `?touch=1`.
+still play the seeded pilot. Touch controls show on a coarse pointer, a narrow touch screen, or `?touch=1`. Settings (G, Esc, or the gear) change live look and stick deadzone only.
 
 ## Next (M3)
 Mac capture of M2 (16:9 + 9:16). Manual flight, the live cabin sky, and the handhold grab are in free play; capture
