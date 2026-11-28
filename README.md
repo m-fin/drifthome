@@ -17,6 +17,7 @@ Keyboard, mouse, Xbox-style gamepad, or touch.
 | E | Take the helm in the cockpit, unbuckle, or hold to grab a yellow handhold |
 | P | Self-Driving tour of the cabin. Move to take over |
 | O | Photo mode |
+| G / Esc / gear | Settings |
 
 On a phone or tablet, a stick sits on the left and Helm, Grab, Float, Up, Down, and Boost sit on the right. Drag the right side of the screen to look.
 
@@ -33,6 +34,14 @@ GitHub Pages is not turned on for this repo yet. `.github/workflows/pages.yml` p
 
 Useful query flags: `?seed=1`, `&m1=1` for the cabin-only sandbox, `&demo=1` to watch the scripted flight, `&hud=0` to hide the HUD.
 
+## Settings
+
+G, Esc, or the gear opens Settings. Esc closes it (while photo mode is open, Esc still leaves photo mode).
+
+Look sensitivity scales the mouse, the right stick, and a touch drag from 0.25× to 3×. Arrow keys stay at the same speed. Invert Y flips look up and down. Gamepad stick deadzone defaults to 0.15, the same threshold the sticks already used. A light trigger still takes over from Self-Driving at that 0.15.
+
+The browser stores them under the `localStorage` key `drifthome.settings.v1`. A missing, broken, or out-of-range value falls back to the default, and if storage is blocked the game still runs. `?demo=1` and headless replays ignore saved settings, so the scripted flight does not change.
+
 ## Tests
 
 Node 20. Nothing to install; three.js is vendored.
@@ -41,7 +50,7 @@ Node 20. Nothing to install; three.js is vendored.
 npm test
 ```
 
-That runs the collision playtest, the golden event logs for seeds 1–8 (M1 and M2), and the helm checks. Browser checks in `tests/` need headless Chrome.
+That runs the collision playtest, the golden event logs for seeds 1–8 (M1 and M2), the helm checks, and the settings checks. Browser checks in `tests/` need headless Chrome.
 
 ## Layout
 

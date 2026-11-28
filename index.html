@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#07060c"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="data:,">
 <title>DRIFTHOME</title>
-<style>html,body{margin:0;background:#000;overflow:hidden;height:100%;touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#hud{position:fixed;left:max(12px, env(safe-area-inset-left));top:max(10px, env(safe-area-inset-top));color:#ffd9a0;font:14px monospace;text-shadow:0 0 4px #000;max-width:min(70vw, 28rem)}
+<style>html,body{margin:0;background:#000;overflow:hidden;height:100%;touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#hud{position:fixed;left:max(12px, env(safe-area-inset-left));right:76px;top:max(10px, env(safe-area-inset-top));color:#ffd9a0;font:14px monospace;text-shadow:0 0 4px #000;max-width:min(70vw, 28rem)}
 #apbtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:max(16px, env(safe-area-inset-bottom));padding:14px 22px;font:600 18px system-ui,sans-serif;color:#d8e6ff;background:rgba(20,26,40,.78);border:2px solid #56627a;border-radius:12px;cursor:pointer;transition:box-shadow .3s,border-color .3s,color .3s}
 #apbtn.on{color:#fff;border-color:#3fa9ff;box-shadow:0 0 18px 4px rgba(63,169,255,.85),inset 0 0 12px rgba(63,169,255,.5)}
 #aplabel{position:fixed;right:24px;bottom:86px;font:700 20px system-ui,sans-serif;letter-spacing:.12em;color:#7cc4ff;text-shadow:0 0 10px #1e7bff;opacity:0;transition:opacity .6s}
@@ -36,21 +36,44 @@ body.touch #hint{bottom:calc(188px + env(safe-area-inset-bottom))}
 #tbtns{position:absolute;right:max(14px, env(safe-area-inset-right));bottom:max(16px, env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3, 64px);gap:8px;pointer-events:auto}
 #tbtns button{height:56px;font:700 13px system-ui,sans-serif;color:#d8e6ff;background:rgba(20,26,40,.72);border:2px solid #56627a;border-radius:14px;touch-action:none}
 #tbtns button.held{color:#fff;border-color:#3fa9ff;background:rgba(40,70,120,.9)}
+#setbtn{position:fixed;z-index:16;top:max(12px, env(safe-area-inset-top));right:max(16px, env(safe-area-inset-right));width:44px;height:44px;display:grid;place-items:center;color:#d8e6ff;background:rgba(20,26,40,.78);border:2px solid #56627a;border-radius:12px;cursor:pointer;padding:0;touch-action:manipulation}
+body.touch #setbtn{width:52px;height:52px;right:calc(max(12px, env(safe-area-inset-right)) + 64px)}
+#settings{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));touch-action:auto}
+#settings[hidden]{display:none}
+#setcard{width:min(420px, 100%);max-height:min(92vh, 640px);max-height:min(92dvh, 640px);overflow:auto;overscroll-behavior:contain;background:rgba(12,16,28,.96);border:1px solid #56627a;border-radius:16px;padding:16px 16px 18px;color:#d8e6ff;font:15px/1.45 system-ui,sans-serif;box-shadow:0 16px 50px rgba(0,0,0,.45);touch-action:auto}
+#sethead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#sethead h2{margin:0;font:700 18px system-ui,sans-serif}
+#setnote,.sethelp{margin:8px 0 0;color:#9eb0cc;font-size:13px;font-weight:450}
+#setcard label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 4px;font-weight:650}
+#setcard label.chk{justify-content:flex-start;min-height:44px;margin-top:14px}
+#setcard input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:#3fa9ff;touch-action:auto}
+#setcard input[type=checkbox]{width:22px;height:22px;margin:0 10px 0 0;accent-color:#3fa9ff}
+#setactions{display:flex;margin-top:18px}
+#setactions button,#setclose{min-height:44px;font:600 15px system-ui,sans-serif;color:#d8e6ff;background:#1c2436;border:1px solid #56627a;border-radius:10px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+#setactions button{flex:1}
+#setbtn:focus-visible,#setcard :focus-visible{outline:2px solid #7cc4ff;outline-offset:3px}
+@media (min-width:700px){#settings{align-items:center}}
+.capture #setbtn,.capture #settings,body.photo #setbtn,body.photo #settings{display:none!important}
 </style></head>
 <body><canvas id="c"></canvas><div id="hud"></div><div id="hint"></div><div id="aplabel">SELF-DRIVING</div><button id="pmbtn" title="Photo mode (O)">&#128247;</button><div id="pmguide"></div><div id="pmbar"><span id="pmratio">4:5</span><button id="pmframe">Framing (F)</button><button id="pmhide">Hide UI (H)</button><button id="pmsave">Save (Enter)</button><button id="pmexit">Exit (Esc)</button></div><button id="apbtn" title="Hotkey: P / Y on controller">Start Self-Driving</button>
 <div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtns"><button type="button" data-act="up">Up</button><button type="button" data-act="boost">Boost</button><button type="button" data-act="down">Down</button><button type="button" data-act="float">Float</button><button type="button" data-act="grab">Grab</button><button type="button" data-act="use">Helm</button></div></div>
+<button id="setbtn" type="button" title="Settings (G)" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .05-.94 7.4 7.4 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0-.06.94c0 .32.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.58-.22 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><div id="settings" role="dialog" aria-modal="true" aria-labelledby="settitle" hidden><div id="setcard"><div id="sethead"><h2 id="settitle">Settings</h2><button type="button" id="setclose">Close</button></div><p id="setnote">Saved in this browser. Esc closes this panel. The demo flight is unchanged.</p><label for="setsens">Look sensitivity <span id="setsensval">1×</span></label><input id="setsens" type="range" min="0.25" max="3" step="0.05" value="1"><p class="sethelp">Mouse, right stick, and touch drag. Arrow keys stay the same.</p><label class="chk" for="setinvert"><input id="setinvert" type="checkbox"> Invert Y look</label><label for="setdz">Gamepad stick deadzone <span id="setdzval">0.15</span></label><input id="setdz" type="range" min="0" max="0.5" step="0.01" value="0.15"><p class="sethelp">How far a stick must move before it counts. Default 0.15.</p><div id="setactions"><button type="button" id="setreset">Reset to defaults</button></div></div></div>
 <div id="toast"></div><button id="helpbtn" title="Controls (?)">?</button><div id="helppanel"></div>
 <script type="module">
 // URL: ?seed=1&w=1920&h=1080&view=follow|wide|window|cockpit  ; add &t=SEC to freeze on that sim time (used for stills), &hud=0 to hide HUD.
-// Interactive by default (WASD move, Space/C up/down, F float, mouse turns, Xbox gamepad). P / Y = Start Self-Driving.
+// Interactive by default (WASD move, Space/C up/down, F float, mouse turns, Xbox gamepad). P / Y = Start Self-Driving. G / Esc = Settings.
 // &demo=1 plays the scripted seed pilot (as before). &manual=1 disables the RAF loop (window.dh drives ticks, for stills).
 // Capture mode (&capture=1, or window.cap present) hides the autopilot UI; capture.html itself never loads this page.
 import { reset, step, observe, state, DT, SEAT_POS } from './game.mjs'; import { makePilot, makeAutopilot, blendActions, HANDOFF_S } from './pilot.mjs'; import { createRenderer } from './render.mjs'; import { buildWorld } from './world.mjs'; import * as THREE from './vendor/three.module.js';
+import { defaultSettings, parseSettings, loadSettings, saveSettings, LOOK, SETTINGS_VERSION, TRIGGER_HANDOFF, pointerLook, footStickLook, helmStickLook, axisDeadzone, radialStick } from './settings.mjs';
 const q = new URLSearchParams(location.search), seed = +(q.get('seed') || 1), fixedSize = !!(q.get('w') || q.get('h'));
 const viewSize = () => { const vv = window.visualViewport; return [Math.round(vv ? vv.width : innerWidth), Math.round(vv ? vv.height : innerHeight)]; };
 const [vw, vh] = viewSize(), W = +(q.get('w') || vw), H = +(q.get('h') || vh);
 const view = q.get('view') || 'follow', T = q.get('t'), hud = document.getElementById('hud'); if (q.get('hud') === '0') hud.remove();
 const scripted = T != null || q.get('demo') === '1', capture = q.get('capture') === '1' || !!window.cap;
+function safeStorage() { try { return window.localStorage; } catch { return null; } }
+let settings = (scripted || capture) ? defaultSettings() : loadSettings(safeStorage());
+let settingsOn = false;
 const btn = document.getElementById('apbtn'), label = document.getElementById('aplabel');
 if (capture || scripted) document.body.classList.add('capture');
 const R = createRenderer(document.getElementById('c'), W, H, seed, { debug: q.get('colliders') === '1', freePlay: true, pixelScale: !fixedSize }); // freePlay: v4 free-play-only camera rules (capture.html never sets it) // &colliders=1 or B: draw collision boxes
@@ -81,6 +104,7 @@ Keyboard / mouse
   P — Start Self-Driving
   B — show / hide collision boxes (debug)
   O — photo mode
+  G / Esc — settings
   ? — this panel
 
 At the helm
@@ -104,7 +128,8 @@ Xbox controller (standard mapping)
 
 Touch
   Left stick moves. Drag the right side to look
-  Helm, Grab, Float, Up, Down, Boost sit on the right`;
+  Helm, Grab, Float, Up, Down, Boost sit on the right
+  Gear — settings`;
 const helpPanel = document.getElementById('helppanel'), helpBtn = document.getElementById('helpbtn');
 helpPanel.textContent = HELP;
 function toggleHelp() { helpPanel.classList.toggle('show'); }
@@ -112,7 +137,6 @@ helpBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleHelp(); he
 // ---- player input
 const keys = new Set(); let yawCmd = null, floatReq = false, interactReq = false, mouseYaw = 0, mousePitch = 0, useHeld = false;
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyC', 'KeyF', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
-const DZ = 0.15;
 const padEdge = { y: false, a: false, x: false, menu: false, view: false }; let padKey = null;
 const helm = { yaw: 0, pitch: 0, ready: false };
 const touch = { axis: [0, 0], up: 0, boost: false, grab: false, lookId: null };
@@ -130,9 +154,9 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear()); document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
 let touchLookUntil = 0;
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchLookUntil = performance.now() + 800; try { chimeCtx ||= new AudioContext(); chimeCtx.resume().catch(() => {}); } catch {} });
-addEventListener('mousemove', (e) => { if (performance.now() < touchLookUntil || pm.on || e.target === btn || (!e.movementX && !e.movementY)) return; disengage(); mouseYaw -= e.movementX * 0.004; mousePitch -= e.movementY * 0.003; });
-if (q.get('manual') !== '1') canvas.addEventListener('click', () => { if (performance.now() < touchLookUntil || pm.on || document.pointerLockElement) return; canvas.requestPointerLock?.(); });
-addEventListener('mousedown', (e) => { if (e.target !== btn && e.target !== helpBtn) disengage(); });
+addEventListener('mousemove', (e) => { if (settingsOn || performance.now() < touchLookUntil || pm.on || e.target === btn || (!e.movementX && !e.movementY)) return; disengage(); const d = pointerLook(e.movementX, e.movementY, LOOK.mouse, settings); mouseYaw += d.yaw; mousePitch += d.pitch; });
+if (q.get('manual') !== '1') canvas.addEventListener('click', () => { if (settingsOn || performance.now() < touchLookUntil || pm.on || document.pointerLockElement) return; canvas.requestPointerLock?.(); });
+addEventListener('mousedown', (e) => { if (e.target === btn || e.target === helpBtn || e.target.closest?.('#setbtn, #settings')) return; disengage(); });
 btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); btn.blur(); });
 addEventListener('gamepadconnected', (e) => toast('Controller connected — Y: Self-Driving'));
 addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
@@ -142,8 +166,8 @@ function gamepad() {
   // resets the held-button edges so a button held through a disconnect isn't swallowed on reconnect
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected !== false) : [], g = pads.find((p) => p.mapping === 'standard') || pads[0] || null;
   const key = g ? g.index + ':' + g.id : null; if (key !== padKey) { padKey = key; padEdge.y = padEdge.a = padEdge.menu = padEdge.view = false; } if (!g) return null;
-  const dz = (v) => (Math.abs(v) < DZ ? 0 : v);
-  const ax0 = dz(g.axes[0] || 0), ax1 = dz(g.axes[1] || 0), ax2 = dz(g.axes[2] || 0), ax3 = dz(g.axes[3] || 0);
+  const dz = settings.stickDeadzone;
+  const ax0 = axisDeadzone(g.axes[0] || 0, dz), ax1 = axisDeadzone(g.axes[1] || 0, dz), ax2 = axisDeadzone(g.axes[2] || 0, dz), ax3 = axisDeadzone(g.axes[3] || 0, dz);
   const lt = padVal(g.buttons[6]), rt = padVal(g.buttons[7]);
   // zero-g up/down: RB or D-pad up = up, LB or D-pad down = down (was: no vertical control on the pad at all)
   const ud = Math.max(padVal(g.buttons[5]), padVal(g.buttons[12])) - Math.max(padVal(g.buttons[4]), padVal(g.buttons[13]));
@@ -157,15 +181,16 @@ function gamepad() {
   if (viewBtn && !padEdge.view) toggleHelp();
   padEdge.y = y; padEdge.a = a; padEdge.x = x; padEdge.menu = menu; padEdge.view = viewBtn;
   // handoff: stick past deadzone or triggers while Self-Driving
-  if (ap && (ax0 || ax1 || ax2 || ax3 || lt > DZ || rt > DZ || ud)) disengage();
+  if (ap && (ax0 || ax1 || ax2 || ax3 || lt > TRIGGER_HANDOFF || rt > TRIGGER_HANDOFF || ud)) disengage();
   return { ax: [ax0, ax1, ax2, ax3], lt, rt, ud, raw, b };
 }
 function seatDist(o) { return Math.hypot(o.pos[0] - SEAT_POS[0], o.pos[1] - SEAT_POS[1], o.pos[2] - SEAT_POS[2]); }
 function helmAction(o, gp) {
   const f = o.ship.fwd;
   if (!helm.ready) { const pitch = Math.asin(Math.max(-1, Math.min(1, f[1]))); helm.pitch = pitch; helm.yaw = Math.atan2(f[0], -f[2]); helm.ready = true; }
-  const steer = mouseYaw + ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)) * 1.5 * DT + (gp ? (gp.ax[2] || 0) * 1.7 * DT : 0);
-  const pitchIn = mousePitch + ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0)) * 1.15 * DT + (gp ? (gp.ax[3] || 0) * 1.25 * DT : 0);
+  const sk = gp ? helmStickLook(gp.ax[2] || 0, gp.ax[3] || 0, DT, settings) : { yaw: 0, pitch: 0 };
+  const steer = mouseYaw + ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)) * 1.5 * DT + sk.yaw;
+  const pitchIn = mousePitch + ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0)) * 1.15 * DT + sk.pitch;
   mouseYaw = 0; mousePitch = 0;
   helm.yaw += steer; helm.pitch = Math.max(-1.15, Math.min(1.15, helm.pitch + pitchIn));
   const cp = Math.cos(helm.pitch), sp = Math.sin(helm.pitch);
@@ -175,9 +200,8 @@ function helmAction(o, gp) {
   let strafe = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + touch.axis[0];
   let lift = (keys.has('Space') ? 1 : 0) - (keys.has('KeyC') ? 1 : 0) + touch.up;
   if (gp) {
-    const sx = gp.raw ? gp.raw[0] : 0, sy = gp.raw ? gp.raw[1] : 0, rm = Math.hypot(sx, sy);
-    const sm = rm < DZ ? 0 : Math.min(1, (rm - DZ) / (1 - DZ));
-    if (rm > 1e-6) { throttle += sm * (-sy / rm); strafe += sm * (sx / rm); }
+    const sx = gp.raw ? gp.raw[0] : 0, sy = gp.raw ? gp.raw[1] : 0, st = radialStick(sx, sy, settings.stickDeadzone);
+    if (st.rm > 1e-6) { throttle += st.forward; strafe += st.strafe; }
     throttle += gp.rt || 0; if ((gp.lt || 0) > 0) throttle *= 1 - Math.min(1, gp.lt);
     lift += gp.ud || 0;
   }
@@ -204,16 +228,15 @@ function playerAction(o, extra) {
   let f = k('KeyW') - k('KeyS'), s = k('KeyD') - k('KeyA'), u = k('Space') - k('KeyC') - Math.max(k('ShiftLeft'), k('ShiftRight'));
   let mag = null, brake = 0; // mag: analog strength 0..1 (null = keyboard: full)
   if (gp) {
-    // left stick: radial deadzone DZ, then proportional (was: per-axis deadzone and the move vector normalised, so a 30% push walked at 96%)
-    const rx = gp.raw ? gp.raw[0] : gp.ax[0] || 0, ry = gp.raw ? gp.raw[1] : gp.ax[1] || 0, rm = Math.hypot(rx, ry);
-    const sm = rm < DZ ? 0 : Math.min(1, (rm - DZ) / (1 - DZ)), sf = rm > 1e-9 ? -ry / rm : 0, ss = rm > 1e-9 ? rx / rm : 0;
-    const pf = sm * sf + (gp.rt || 0), ps = sm * ss; // RT = analog thrust forward
+    // left stick: radial deadzone, then proportional (was: per-axis deadzone and the move vector normalised, so a 30% push walked at 96%)
+    const rx = gp.raw ? gp.raw[0] : gp.ax[0] || 0, ry = gp.raw ? gp.raw[1] : gp.ax[1] || 0, st = radialStick(rx, ry, settings.stickDeadzone);
+    const pf = st.forward + (gp.rt || 0), ps = st.strafe; // RT = analog thrust forward
     if (pf || ps) { const km = Math.hypot(f, s) ? 1 : 0, pm2 = Math.min(1, Math.hypot(pf, ps)); f += pf; s += ps; mag = Math.max(km, pm2); }
     brake = gp.lt || 0; // LT = analog brake (was: full-speed reverse)
     u += gp.ud || 0;
     f = Math.max(-1, Math.min(1, f));
-    mouseYaw -= (gp.ax[2] || 0) * 2 * DT;
-    mousePitch -= (gp.ax[3] || 0) * 1.5 * DT; // pitch is used by the helm; on foot only yaw turns Bolt
+    const look = footStickLook(gp.ax[2] || 0, gp.ax[3] || 0, DT, settings); // pitch is used by the helm; on foot only yaw turns Bolt
+    mouseYaw += look.yaw; mousePitch += look.pitch;
   }
   if (touch.axis[0] || touch.axis[1]) { f += touch.axis[1]; s += touch.axis[0]; const tm = Math.min(1, Math.hypot(touch.axis[0], touch.axis[1])); mag = mag == null ? tm : Math.max(mag, tm); }
   u += touch.up;
@@ -299,6 +322,72 @@ function pmSave() { const s = pmSnap(), d = new Date(), z = (n) => String(n).pad
   if (s.scaled) console.warn(`photo mode: WebGL limit, saved ${s.w}x${s.h}`); return s; }
 pmbtn.addEventListener('click', (e) => { e.stopPropagation(); pmToggle(); pmbtn.blur(); });
 for (const [id, f] of [['pmframe', pmCycle], ['pmhide', pmHide], ['pmsave', pmSave], ['pmexit', pmExit]]) pmEl(id).addEventListener('click', (e) => { e.stopPropagation(); f(); e.target.blur(); });
+// ---- settings (G, Esc, gear). Pauses live play. Demo and capture never open it, and never read storage.
+const settingsPanel = document.getElementById('settings'), setbtn = document.getElementById('setbtn');
+const sensEl = document.getElementById('setsens'), sensVal = document.getElementById('setsensval'), invertEl = document.getElementById('setinvert'), dzEl = document.getElementById('setdz'), dzVal = document.getElementById('setdzval');
+function formatSens(n) { const t = (Math.round(n * 100) / 100).toFixed(2).replace(/0$/, '').replace(/\.0$/, ''); return t + '×'; }
+function sliderNum(el) {
+  const min = Number(el.min), max = Number(el.max), step = Number(el.step), n = Number(el.value);
+  if (!Number.isFinite(n) || !Number.isFinite(step) || step <= 0) return min;
+  const v = Math.round((min + Math.round((n - min) / step) * step) * 1e6) / 1e6;
+  return Math.min(max, Math.max(min, v));
+}
+function reflectSettings() {
+  const sensText = formatSens(settings.lookSensitivity);
+  if (Math.abs(Number(sensEl.value) - settings.lookSensitivity) > 1e-6) sensEl.value = String(settings.lookSensitivity);
+  sensVal.textContent = sensText; sensEl.setAttribute('aria-valuetext', sensText);
+  invertEl.checked = settings.invertY;
+  const dzText = settings.stickDeadzone.toFixed(2);
+  if (Math.abs(Number(dzEl.value) - settings.stickDeadzone) > 1e-6) dzEl.value = String(settings.stickDeadzone);
+  dzVal.textContent = dzText; dzEl.setAttribute('aria-valuetext', dzText);
+}
+function commitSettings(partial) {
+  settings = parseSettings({ v: SETTINGS_VERSION, lookSensitivity: partial.lookSensitivity, invertY: partial.invertY, stickDeadzone: partial.stickDeadzone });
+  reflectSettings();
+  if (!scripted && !capture) saveSettings(safeStorage(), settings);
+}
+function readPanel() { return { lookSensitivity: sliderNum(sensEl), invertY: invertEl.checked, stickDeadzone: sliderNum(dzEl) }; }
+function settingsFocusables() { return [...settingsPanel.querySelectorAll('button, input')].filter((el) => !el.disabled && !el.closest('[hidden]')); }
+function nodeInSettings(node) { return !!node && typeof node.nodeType === 'number' && settingsPanel.contains(node); }
+function trapSettingsTab(e) {
+  const items = settingsFocusables(); if (!items.length) { e.preventDefault(); return; }
+  const first = items[0], last = items[items.length - 1], active = document.activeElement, inside = nodeInSettings(active);
+  if (e.shiftKey && (!inside || active === first)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (!inside || active === last)) { e.preventDefault(); first.focus(); }
+}
+function releasePlayInput() {
+  keys.clear(); mouseYaw = 0; mousePitch = 0;
+  touch.axis = [0, 0]; touch.up = 0; touch.boost = false; touch.grab = false; touch.lookId = null; setKnob(0, 0);
+  document.querySelectorAll('#tbtns button.held').forEach((b) => b.classList.remove('held'));
+}
+function openSettings() {
+  if (settingsOn || pm.on || scripted || capture) return;
+  settingsOn = true; releasePlayInput(); helpPanel.classList.remove('show');
+  if (document.pointerLockElement) document.exitPointerLock();
+  settingsPanel.hidden = false; setbtn.setAttribute('aria-expanded', 'true'); reflectSettings(); sensEl.focus();
+}
+function closeSettings() {
+  if (!settingsOn) return;
+  settingsOn = false; settingsPanel.hidden = true; setbtn.setAttribute('aria-expanded', 'false'); releasePlayInput(); setbtn.focus();
+}
+setbtn.addEventListener('click', (e) => { e.stopPropagation(); (settingsOn ? closeSettings() : openSettings()); });
+document.getElementById('setclose').addEventListener('click', (e) => { e.stopPropagation(); closeSettings(); });
+document.getElementById('setreset').addEventListener('click', (e) => { e.stopPropagation(); commitSettings(defaultSettings()); sensEl.focus(); });
+settingsPanel.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === settingsPanel) closeSettings(); });
+for (const el of [sensEl, dzEl, invertEl]) el.addEventListener('input', () => commitSettings(readPanel()));
+reflectSettings();
+addEventListener('keydown', (e) => {
+  if (scripted || capture || pm.on) return;
+  if (!settingsOn) {
+    if (e.repeat) return;
+    if (e.code === 'KeyG' || e.code === 'Escape') { openSettings(); e.preventDefault(); e.stopImmediatePropagation(); }
+    return;
+  }
+  e.stopImmediatePropagation();
+  if (e.code === 'Escape' || e.code === 'KeyG') { e.preventDefault(); closeSettings(); return; }
+  if (e.code === 'Tab') { trapSettingsTab(e); return; }
+  if (!nodeInSettings(e.target)) e.preventDefault();
+}, true);
 addEventListener('keydown', (e) => { if (scripted || capture) return;
   if (e.code === 'KeyO' && !e.repeat) { pmToggle(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (!pm.on) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat && !/Key[WASDQE]|Shift/.test(e.code)) return;
@@ -319,7 +408,7 @@ if (!fixedSize) {
 function pmTick(dt) { const k = (c) => (pm.keys.has(c) ? 1 : 0), sp = (pm.keys.has('ShiftLeft') || pm.keys.has('ShiftRight') ? 0.4 : 2.2) * dt;
   const v = new THREE.Vector3(k('KeyD') - k('KeyA'), 0, k('KeyS') - k('KeyW')); if (v.lengthSq()) pm.cam.position.add(v.normalize().applyQuaternion(pm.cam.quaternion).multiplyScalar(sp));
   pm.roll += (k('KeyE') - k('KeyQ')) * 1.2 * dt * (sp < 0.05 ? 0.3 : 1); pmRender(); }
-if (capture || scripted) { pmbtn.remove(); helpBtn.remove(); }
+if (capture || scripted) { pmbtn.remove(); helpBtn.remove(); setbtn.remove(); settingsPanel.remove(); }
 window.dh = { debug: (v) => R.setDebug(v), get cam() { return { pos: R.camera.position.toArray(), near: R.camera.near, stats: R.camStats(), obj: R.camera }; }, // tests/freeplay_cam_check.mjs
   engage, disengage, toggle, get o() { return o; }, get ap() { return ap && { poi: ap.poi, blend: Math.min(1, apT / HANDOFF_S) }; },
   photo: { enter: pmEnter, exit: pmExit, cycle: pmCycle, hide: pmHide, save: pmSave, snap: pmSnap, get on() { return pm.on; }, get ratio() { return pm.ratio; }, set ratio(r) { pm.ratio = r; pmGuide(); },
@@ -334,6 +423,7 @@ else { let acc = 0, last = performance.now(); const loop = (now) => {
   if (!document.hidden && gap < 0.25) acc += gap; else acc = 0;
   if (document.hidden) keys.clear();
   if (pm.on) { gamepad(); /* edge: Menu exits photo, View toggles help */ pmTick(Math.min(0.1, Math.max(gap, 0))); acc = 0; }
+  else if (settingsOn) { acc = 0; releasePlayInput(); }
   else { let guard = 0; while (acc >= DT && guard++ < 8) { tick(); acc -= DT; } show(); }
   requestAnimationFrame(loop);
 }; requestAnimationFrame(loop); if (!playM1) setTimeout(() => { try { R.preloadSpace(o); } catch (e) { console.warn('space preload', e); } }, 1400); }
@@ -355,13 +445,14 @@ for (const b of document.querySelectorAll('#tbtns button')) b.addEventListener('
 const releaseTouchBtn = (b) => { b.classList.remove('held'); const actName = b.dataset.act; if (actName === 'up' || actName === 'down') touch.up = 0; else if (actName === 'boost') touch.boost = false; else if (actName === 'grab') touch.grab = false; };
 for (const b of document.querySelectorAll('#tbtns button')) { b.addEventListener('pointerup', () => releaseTouchBtn(b)); b.addEventListener('pointercancel', () => releaseTouchBtn(b)); }
 canvas.addEventListener('pointerdown', (e) => {
-  if (!document.body.classList.contains('touch') || e.pointerType === 'mouse') return;
+  if (settingsOn || !document.body.classList.contains('touch') || e.pointerType === 'mouse') return;
   if (e.target !== canvas) return;
   touch.lookId = e.pointerId; touch.lx = e.clientX; touch.ly = e.clientY; try { chimeCtx ||= new AudioContext(); } catch {}
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== touch.lookId || pm.on) return;
-  mouseYaw -= (e.clientX - touch.lx) * 0.005; mousePitch -= (e.clientY - touch.ly) * 0.0035; touch.lx = e.clientX; touch.ly = e.clientY; disengage();
+  if (e.pointerId !== touch.lookId || pm.on || settingsOn) return;
+  const d = pointerLook(e.clientX - touch.lx, e.clientY - touch.ly, LOOK.touch, settings);
+  mouseYaw += d.yaw; mousePitch += d.pitch; touch.lx = e.clientX; touch.ly = e.clientY; disengage();
 });
 canvas.addEventListener('pointerup', (e) => { if (e.pointerId === touch.lookId) touch.lookId = null; });
 canvas.addEventListener('pointercancel', (e) => { if (e.pointerId === touch.lookId) touch.lookId = null; });
