@@ -18,6 +18,7 @@ Keyboard, mouse, Xbox-style gamepad, or touch.
 | P | Self-Driving tour of the cabin. Move to take over |
 | O | Photo mode |
 | G / Esc / gear | Settings |
+| H | Show or hide the controls |
 
 On a phone or tablet, a stick sits on the left and Helm, Grab, Float, Up, Down, and Boost sit on the right. Drag the right side of the screen to look.
 
@@ -36,9 +37,11 @@ Useful query flags: `?seed=1`, `&m1=1` for the cabin-only sandbox, `&demo=1` to 
 
 ## Settings
 
-G, Esc, or the gear opens Settings. Esc closes it (while photo mode is open, Esc still leaves photo mode).
+G, Esc, or the gear opens Settings. Esc closes it (while photo mode is open, Esc still leaves photo mode). H, or the ? button beside the gear, shows the controls. Esc closes that list. It stays closed during `?demo=1` and headless replays, and while it is hidden it does not take clicks or keys.
 
 Look sensitivity scales the mouse, the right stick, and a touch drag from 0.25× to 3×. Arrow keys stay at the same speed. Invert Y flips look up and down. Gamepad stick deadzone defaults to 0.15, the same threshold the sticks already used. A light trigger still takes over from Self-Driving at that 0.15.
+
+Field of view is the vertical angle of the player cameras, from 58° to 100°. The default is 58°, which is the landscape cabin camera, so a player who never touches it sees the same picture as before. At 58° the game keeps today's cameras: the cabin camera is 58° in landscape and 62° in portrait, and the chase camera is 55° in landscape and 68° in portrait. Any other value is applied live to both cameras and stays put when the window is resized. Photo mode still starts from the cabin camera's current field of view, then the scroll wheel changes only the photo camera (12° to 100°) and does not write the setting.
 
 The browser stores them under the `localStorage` key `drifthome.settings.v1`. A missing, broken, or out-of-range value falls back to the default, and if storage is blocked the game still runs. `?demo=1` and headless replays ignore saved settings, so the scripted flight does not change.
 
