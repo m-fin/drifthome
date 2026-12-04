@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#07060c"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="data:,">
 <title>DRIFTHOME</title>
-<style>html,body{margin:0;background:#000;overflow:hidden;height:100%;touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#hud{position:fixed;left:max(12px, env(safe-area-inset-left));right:76px;top:max(10px, env(safe-area-inset-top));color:#ffd9a0;font:14px monospace;text-shadow:0 0 4px #000;max-width:min(70vw, 28rem)}
+<style>html,body{margin:0;background:#000;overflow:hidden;height:100%;touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#hud{position:fixed;left:max(12px, env(safe-area-inset-left));right:128px;top:max(10px, env(safe-area-inset-top));color:#ffd9a0;font:14px monospace;text-shadow:0 0 4px #000;max-width:min(70vw, 28rem)}
 #apbtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:max(16px, env(safe-area-inset-bottom));padding:14px 22px;font:600 18px system-ui,sans-serif;color:#d8e6ff;background:rgba(20,26,40,.78);border:2px solid #56627a;border-radius:12px;cursor:pointer;transition:box-shadow .3s,border-color .3s,color .3s}
 #apbtn.on{color:#fff;border-color:#3fa9ff;box-shadow:0 0 18px 4px rgba(63,169,255,.85),inset 0 0 12px rgba(63,169,255,.5)}
 #aplabel{position:fixed;right:24px;bottom:86px;font:700 20px system-ui,sans-serif;letter-spacing:.12em;color:#7cc4ff;text-shadow:0 0 10px #1e7bff;opacity:0;transition:opacity .6s}
@@ -15,16 +15,25 @@ body.photo.hideui #pmbar,body.photo.hideui #pmguide,body.photo.hideui #pmbtn,bod
 .capture #pmbtn,.capture #pmbar,.capture #pmguide{display:none!important}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:10px 16px;font:600 14px system-ui,sans-serif;color:#e8f0ff;background:rgba(16,22,36,.88);border:1px solid #56627a;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .35s;z-index:20;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
-#helpbtn{position:fixed;left:max(16px, env(safe-area-inset-left));bottom:max(16px, env(safe-area-inset-bottom));width:44px;height:44px;font:700 20px system-ui;color:#d8e6ff;background:rgba(20,26,40,.78);border:2px solid #56627a;border-radius:12px;cursor:pointer;z-index:15}
-#helppanel{position:fixed;left:24px;bottom:80px;display:none;width:min(360px,90vw);max-height:70vh;overflow:auto;padding:14px 16px;font:13px/1.45 system-ui,sans-serif;color:#d8e6ff;background:rgba(12,16,28,.92);border:1px solid #56627a;border-radius:12px;z-index:15;white-space:pre-wrap}
-#helppanel.show{display:block}
+#helpbtn{position:fixed;z-index:16;top:max(12px, env(safe-area-inset-top));right:calc(max(16px, env(safe-area-inset-right)) + 52px);width:44px;height:44px;display:grid;place-items:center;font:700 20px system-ui,sans-serif;color:#d8e6ff;background:rgba(20,26,40,.78);border:2px solid #56627a;border-radius:12px;cursor:pointer;padding:0;touch-action:manipulation}
+#helppanel{position:fixed;z-index:17;box-sizing:border-box;top:calc(max(12px, env(safe-area-inset-top)) + 56px);right:max(12px, env(safe-area-inset-right));width:min(440px, calc(100vw - 24px));max-height:min(70vh, 520px);overflow:auto;overscroll-behavior:contain;padding:12px 14px;color:#d8e6ff;background:rgba(12,16,28,.96);border:1px solid #56627a;border-radius:16px;box-shadow:0 16px 50px rgba(0,0,0,.45);font:13px/1.35 system-ui,sans-serif;touch-action:auto}
+#helppanel[hidden]{display:none !important}
+#helphead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+#helphead h2,#helppanel h3{margin:0;font:700 18px system-ui,sans-serif}
+#helppanel h3{margin:8px 0 2px;font-size:13px}
+#helppanel table{width:100%;border-collapse:collapse}
+#helppanel th{text-align:left;font-weight:650;padding:2px 12px 2px 0;vertical-align:top;white-space:nowrap;color:#fff}
+#helppanel td{padding:2px 0;vertical-align:top}
+#helppanel p{margin:0}
+#helpclose{min-height:44px;font:600 15px system-ui,sans-serif;color:#d8e6ff;background:#1c2436;border:1px solid #56627a;border-radius:10px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+body.touch #helpbtn{width:52px;height:52px;right:calc(max(12px, env(safe-area-inset-right)) + 128px)}
+body.touch #helppanel{top:calc(max(12px, env(safe-area-inset-top)) + 68px)}
 .capture #toast,.capture #helpbtn,.capture #helppanel{display:none!important}
 body.photo #helpbtn,body.photo #helppanel{display:none!important}
 #hint{position:fixed;left:50%;bottom:max(28px, calc(18px + env(safe-area-inset-bottom)));transform:translateX(-50%);padding:8px 14px;font:600 15px system-ui,sans-serif;color:#ffe6c2;background:rgba(16,22,36,.82);border:1px solid #8a6a3a;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:12}
 #hint.show{opacity:1}
 #touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:14}
 body.touch #touch{display:block}
-body.touch #helpbtn{left:max(12px, env(safe-area-inset-left));top:max(12px, env(safe-area-inset-top));bottom:auto}
 body.touch #hud{top:max(64px, calc(52px + env(safe-area-inset-top)))}
 body.touch #pmbtn{right:max(12px, env(safe-area-inset-right));top:max(12px, env(safe-area-inset-top));bottom:auto}
 body.touch #apbtn{bottom:calc(168px + env(safe-area-inset-bottom))}
@@ -40,7 +49,7 @@ body.touch #hint{bottom:calc(188px + env(safe-area-inset-bottom))}
 body.touch #setbtn{width:52px;height:52px;right:calc(max(12px, env(safe-area-inset-right)) + 64px)}
 #settings{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));touch-action:auto}
 #settings[hidden]{display:none}
-#setcard{width:min(420px, 100%);max-height:min(92vh, 640px);max-height:min(92dvh, 640px);overflow:auto;overscroll-behavior:contain;background:rgba(12,16,28,.96);border:1px solid #56627a;border-radius:16px;padding:16px 16px 18px;color:#d8e6ff;font:15px/1.45 system-ui,sans-serif;box-shadow:0 16px 50px rgba(0,0,0,.45);touch-action:auto}
+#setcard{width:min(420px, 100%);max-height:min(92vh, 760px);max-height:min(92dvh, 760px);overflow:auto;overscroll-behavior:contain;background:rgba(12,16,28,.96);border:1px solid #56627a;border-radius:16px;padding:16px 16px 18px;color:#d8e6ff;font:15px/1.45 system-ui,sans-serif;box-shadow:0 16px 50px rgba(0,0,0,.45);touch-action:auto}
 #sethead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #sethead h2{margin:0;font:700 18px system-ui,sans-serif}
 #setnote,.sethelp{margin:8px 0 0;color:#9eb0cc;font-size:13px;font-weight:450}
@@ -51,21 +60,21 @@ body.touch #setbtn{width:52px;height:52px;right:calc(max(12px, env(safe-area-ins
 #setactions{display:flex;margin-top:18px}
 #setactions button,#setclose{min-height:44px;font:600 15px system-ui,sans-serif;color:#d8e6ff;background:#1c2436;border:1px solid #56627a;border-radius:10px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
 #setactions button{flex:1}
-#setbtn:focus-visible,#setcard :focus-visible{outline:2px solid #7cc4ff;outline-offset:3px}
+#setbtn:focus-visible,#helpbtn:focus-visible,#setcard :focus-visible,#helppanel:focus-visible,#helppanel :focus-visible{outline:2px solid #7cc4ff;outline-offset:3px}
 @media (min-width:700px){#settings{align-items:center}}
 .capture #setbtn,.capture #settings,body.photo #setbtn,body.photo #settings{display:none!important}
 </style></head>
 <body><canvas id="c"></canvas><div id="hud"></div><div id="hint"></div><div id="aplabel">SELF-DRIVING</div><button id="pmbtn" title="Photo mode (O)">&#128247;</button><div id="pmguide"></div><div id="pmbar"><span id="pmratio">4:5</span><button id="pmframe">Framing (F)</button><button id="pmhide">Hide UI (H)</button><button id="pmsave">Save (Enter)</button><button id="pmexit">Exit (Esc)</button></div><button id="apbtn" title="Hotkey: P / Y on controller">Start Self-Driving</button>
 <div id="touch"><div id="stick"><div id="knob"></div></div><div id="tbtns"><button type="button" data-act="up">Up</button><button type="button" data-act="boost">Boost</button><button type="button" data-act="down">Down</button><button type="button" data-act="float">Float</button><button type="button" data-act="grab">Grab</button><button type="button" data-act="use">Helm</button></div></div>
-<button id="setbtn" type="button" title="Settings (G)" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .05-.94 7.4 7.4 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0-.06.94c0 .32.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.58-.22 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><div id="settings" role="dialog" aria-modal="true" aria-labelledby="settitle" hidden><div id="setcard"><div id="sethead"><h2 id="settitle">Settings</h2><button type="button" id="setclose">Close</button></div><p id="setnote">Saved in this browser. Esc closes this panel. The demo flight is unchanged.</p><label for="setsens">Look sensitivity <span id="setsensval">1×</span></label><input id="setsens" type="range" min="0.25" max="3" step="0.05" value="1"><p class="sethelp">Mouse, right stick, and touch drag. Arrow keys stay the same.</p><label class="chk" for="setinvert"><input id="setinvert" type="checkbox"> Invert Y look</label><label for="setdz">Gamepad stick deadzone <span id="setdzval">0.15</span></label><input id="setdz" type="range" min="0" max="0.5" step="0.01" value="0.15"><p class="sethelp">How far a stick must move before it counts. Default 0.15.</p><div id="setactions"><button type="button" id="setreset">Reset to defaults</button></div></div></div>
-<div id="toast"></div><button id="helpbtn" title="Controls (?)">?</button><div id="helppanel"></div>
+<button id="setbtn" type="button" title="Settings (G)" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .05-.94 7.4 7.4 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0-.06.94c0 .32.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.58-.22 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><div id="settings" role="dialog" aria-modal="true" aria-labelledby="settitle" hidden><div id="setcard"><div id="sethead"><h2 id="settitle">Settings</h2><button type="button" id="setclose">Close</button></div><p id="setnote">Saved in this browser. Esc closes this panel. The demo flight is unchanged.</p><label for="setsens">Look sensitivity <span id="setsensval">1×</span></label><input id="setsens" type="range" min="0.25" max="3" step="0.05" value="1"><p class="sethelp">Mouse, right stick, and touch drag. Arrow keys stay the same.</p><label class="chk" for="setinvert"><input id="setinvert" type="checkbox"> Invert Y look</label><label for="setdz">Gamepad stick deadzone <span id="setdzval">0.15</span></label><input id="setdz" type="range" min="0" max="0.5" step="0.01" value="0.15"><p class="sethelp">How far a stick must move before it counts. Default 0.15.</p><label for="setfov">Field of view <span id="setfovval">58°</span></label><input id="setfov" type="range" min="58" max="100" step="1" value="58" aria-describedby="setfovhelp"><p id="setfovhelp" class="sethelp">Vertical angle of the cabin and chase cameras. 58° keeps today's view.</p><div id="setactions"><button type="button" id="setreset">Reset to defaults</button></div></div></div>
+<div id="toast"></div><button id="helpbtn" type="button" title="Controls (H)" aria-label="Controls" aria-keyshortcuts="H" aria-haspopup="dialog" aria-controls="helppanel" aria-expanded="false">?</button><div id="helppanel" role="dialog" aria-modal="false" aria-labelledby="helptitle" tabindex="-1" hidden inert><div id="helphead"><h2 id="helptitle">Controls</h2><button type="button" id="helpclose">Close</button></div><table><tbody><tr><th scope="row">WASD</th><td>Walk, float, or (at the helm) thrust and strafe</td></tr><tr><th scope="row">Mouse / arrows</th><td>Look. Arrows also turn. Click the view to capture the mouse</td></tr><tr><th scope="row">Space / C</th><td>Up / down. Shift is down on foot, and boost at the helm</td></tr><tr><th scope="row">F</th><td>Float or walk</td></tr><tr><th scope="row">E</th><td>Take the helm in the cockpit, unbuckle, or hold to grab a yellow handhold</td></tr><tr><th scope="row">P</th><td>Self-Driving tour of the cabin. Move to take over</td></tr><tr><th scope="row">O</th><td>Photo mode</td></tr><tr><th scope="row">G / Esc / gear</th><td>Settings</td></tr><tr><th scope="row">H</th><td>Show or hide the controls</td></tr></tbody></table><h3 id="helptouch">Touch</h3><p>A stick sits on the left. Helm, Grab, Float, Up, Down, and Boost sit on the right. Drag the right side of the screen to look. The ? button beside the gear opens this list.</p><p class="sethelp">Esc closes this list. View on a controller opens it too.</p></div>
 <script type="module">
 // URL: ?seed=1&w=1920&h=1080&view=follow|wide|window|cockpit  ; add &t=SEC to freeze on that sim time (used for stills), &hud=0 to hide HUD.
-// Interactive by default (WASD move, Space/C up/down, F float, mouse turns, Xbox gamepad). P / Y = Start Self-Driving. G / Esc = Settings.
+// Interactive by default (WASD move, Space/C up/down, F float, mouse turns, Xbox gamepad). P / Y = Start Self-Driving. G / Esc = Settings. H = controls.
 // &demo=1 plays the scripted seed pilot (as before). &manual=1 disables the RAF loop (window.dh drives ticks, for stills).
 // Capture mode (&capture=1, or window.cap present) hides the autopilot UI; capture.html itself never loads this page.
 import { reset, step, observe, state, DT, SEAT_POS } from './game.mjs'; import { makePilot, makeAutopilot, blendActions, HANDOFF_S } from './pilot.mjs'; import { createRenderer } from './render.mjs'; import { buildWorld } from './world.mjs'; import * as THREE from './vendor/three.module.js';
-import { defaultSettings, parseSettings, loadSettings, saveSettings, LOOK, SETTINGS_VERSION, TRIGGER_HANDOFF, pointerLook, footStickLook, helmStickLook, axisDeadzone, radialStick } from './settings.mjs';
+import { defaultSettings, parseSettings, loadSettings, saveSettings, LOOK, SETTINGS_VERSION, TRIGGER_HANDOFF, pointerLook, footStickLook, helmStickLook, axisDeadzone, radialStick, playFovOverride } from './settings.mjs';
 const q = new URLSearchParams(location.search), seed = +(q.get('seed') || 1), fixedSize = !!(q.get('w') || q.get('h'));
 const viewSize = () => { const vv = window.visualViewport; return [Math.round(vv ? vv.width : innerWidth), Math.round(vv ? vv.height : innerHeight)]; };
 const [vw, vh] = viewSize(), W = +(q.get('w') || vw), H = +(q.get('h') || vh);
@@ -89,51 +98,27 @@ function chime() { try { chimeCtx ||= new AudioContext(); if (chimeCtx.state ===
 function engage() { if (ap || scripted) return; if (o.mode === 'seat') { toast('Unbuckle (E) before Self-Driving'); return; } ap = makeAutopilot(o); apT = 0; btn.classList.add('on'); btn.textContent = 'Self-Driving On'; label.classList.add('show'); }
 function disengage(sound = true) { if (!ap) return; ap = null; btn.classList.remove('on'); btn.textContent = 'Start Self-Driving'; label.classList.remove('show'); if (sound) chime(); }
 const toggle = () => (ap ? disengage() : engage());
-// ---- toast + controls help
+// ---- toast + controls help. Hidden: inert and display:none, so it takes no clicks, focus, or keys.
+// H, ?, and the ? button toggle it. Esc closes it. Demo, capture, photo mode, and headless replays never open it.
 const toastEl = document.getElementById('toast'); let toastTimer = 0;
 function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800); }
-const HELP = `DRIFTHOME controls
-
-Keyboard / mouse
-  WASD — move. In the helm: thrust, strafe
-  Arrows — turn (on foot and in the helm)
-  Space / C (or Shift) — up / down. Shift in the helm is boost
-  Mouse — look. Click the view to capture the cursor
-  F — toggle float / walk
-  E — take the helm, unbuckle, or hold to grab a handhold
-  P — Start Self-Driving
-  B — show / hide collision boxes (debug)
-  O — photo mode
-  G / Esc — settings
-  ? — this panel
-
-At the helm
-  W launches from the bay and lifts off the pad
-  Mouse or arrows steer the nose. Shift boosts
-  Land slowly on Ember's pad. Creep into the sky dock, nose first
-
-Xbox controller (standard mapping)
-  Left stick — move / fly. In the helm: throttle and strafe
-  Right stick — look / steer
-  RT — thrust forward (analog)
-  LT — brake (analog)
-  RB / LB (or D-pad up / down) — up / down
-  A — toggle float / walk
-  X — helm / handhold
-  B — boost (helm)
-  Y — Start Self-Driving
-  Menu — photo mode
-  View — this panel
-  Stick / RT / LT — take over from Self-Driving
-
-Touch
-  Left stick moves. Drag the right side to look
-  Helm, Grab, Float, Up, Down, Boost sit on the right
-  Gear — settings`;
 const helpPanel = document.getElementById('helppanel'), helpBtn = document.getElementById('helpbtn');
-helpPanel.textContent = HELP;
-function toggleHelp() { helpPanel.classList.toggle('show'); }
-helpBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleHelp(); helpBtn.blur(); });
+let helpOn = false;
+function helpBlocked() { return scripted || capture || pm.on || settingsOn; }
+function applyHelp(on, focus) {
+  helpOn = !!on;
+  if (helpPanel) { helpPanel.hidden = !helpOn; helpPanel.inert = !helpOn; }
+  if (helpBtn) helpBtn.setAttribute('aria-expanded', helpOn ? 'true' : 'false');
+  if (!helpOn) { if (focus && helpBtn && helpBtn.isConnected) helpBtn.focus(); return; }
+  if (document.pointerLockElement) document.exitPointerLock();
+  if (focus !== false && helpPanel) helpPanel.focus();
+}
+function toggleHelp() { if (helpBlocked()) return; applyHelp(!helpOn, true); }
+function closeHelp() { if (helpOn) applyHelp(false, true); }
+helpBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleHelp(); });
+document.getElementById('helpclose').addEventListener('click', (e) => { e.stopPropagation(); closeHelp(); });
+helpPanel.addEventListener('mousedown', (e) => e.stopPropagation());
+helpPanel.addEventListener('click', (e) => e.stopPropagation());
 // ---- player input
 const keys = new Set(); let yawCmd = null, floatReq = false, interactReq = false, mouseYaw = 0, mousePitch = 0, useHeld = false;
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyC', 'KeyF', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
@@ -143,7 +128,7 @@ const touch = { axis: [0, 0], up: 0, boost: false, grab: false, lookId: null };
 const canvas = document.getElementById('c');
 addEventListener('keydown', (e) => {
   try { chimeCtx ||= new AudioContext(); if (chimeCtx.state === 'suspended') chimeCtx.resume().catch(() => {}); } catch {}
-  if (e.code === 'Slash' && e.shiftKey || e.key === '?') { if (!e.repeat) toggleHelp(); e.preventDefault(); return; }
+  if (helpOn && e.target && e.target.closest && e.target.closest('#helppanel')) return;
   if (e.code === 'KeyP') { if (!e.repeat) toggle(); e.preventDefault(); return; }
   if (e.code === 'KeyB') { if (!e.repeat) toast(R.setDebug(!R.debug) ? 'Collision boxes on (B)' : 'Collision boxes off'); e.preventDefault(); return; }
   if (e.code === 'KeyE') { disengage(); keys.add(e.code); e.preventDefault(); return; }
@@ -156,7 +141,7 @@ let touchLookUntil = 0;
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchLookUntil = performance.now() + 800; try { chimeCtx ||= new AudioContext(); chimeCtx.resume().catch(() => {}); } catch {} });
 addEventListener('mousemove', (e) => { if (settingsOn || performance.now() < touchLookUntil || pm.on || e.target === btn || (!e.movementX && !e.movementY)) return; disengage(); const d = pointerLook(e.movementX, e.movementY, LOOK.mouse, settings); mouseYaw += d.yaw; mousePitch += d.pitch; });
 if (q.get('manual') !== '1') canvas.addEventListener('click', () => { if (settingsOn || performance.now() < touchLookUntil || pm.on || document.pointerLockElement) return; canvas.requestPointerLock?.(); });
-addEventListener('mousedown', (e) => { if (e.target === btn || e.target === helpBtn || e.target.closest?.('#setbtn, #settings')) return; disengage(); });
+addEventListener('mousedown', (e) => { if (e.target === btn || e.target === helpBtn || e.target.closest?.('#setbtn, #settings, #helpbtn, #helppanel')) return; disengage(); });
 btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); btn.blur(); });
 addEventListener('gamepadconnected', (e) => toast('Controller connected — Y: Self-Driving'));
 addEventListener('gamepaddisconnected', () => toast('Controller disconnected'));
@@ -301,7 +286,7 @@ function pmApply() { pm.cam.rotation.set(pm.pitch, pm.yaw, pm.roll, 'YXZ'); pmCl
 function pmGuide() { pmEl('pmratio').textContent = pm.ratio; const [a, b] = RATIOS[pm.ratio], k = Math.min(innerWidth * 0.92 / a, innerHeight * 0.86 / b), gw = a * k, gh = b * k;
   Object.assign(guide.style, { width: gw + 'px', height: gh + 'px', left: (innerWidth - gw) / 2 + 'px', top: (innerHeight - gh) / 2 + 'px' }); }
 function pmRender() { if (!pm.on) return; pm.cam.aspect = R.renderer.domElement.width / R.renderer.domElement.height; pmApply(); R.renderer.render(R.scene, pm.cam); }
-function pmEnter() { if (pm.on || scripted || capture) return; pm.on = true; keys.clear(); pm.keys.clear();
+function pmEnter() { if (pm.on || scripted || capture) return; applyHelp(false, false); pm.on = true; keys.clear(); pm.keys.clear();
   pm.cam.position.copy(R.camera.position); pm.cam.fov = R.camera.fov; const e = new THREE.Euler().setFromQuaternion(R.camera.quaternion, 'YXZ'); pm.yaw = e.y; pm.pitch = e.x; pm.roll = 0;
   document.body.classList.add('photo'); document.body.classList.remove('hideui'); pmGuide(); pmRender(); }
 function pmExit() { if (!pm.on) return; pm.on = false; pm.keys.clear(); keys.clear(); mouseYaw = 0; if (document.pointerLockElement) document.exitPointerLock();
@@ -324,8 +309,13 @@ pmbtn.addEventListener('click', (e) => { e.stopPropagation(); pmToggle(); pmbtn.
 for (const [id, f] of [['pmframe', pmCycle], ['pmhide', pmHide], ['pmsave', pmSave], ['pmexit', pmExit]]) pmEl(id).addEventListener('click', (e) => { e.stopPropagation(); f(); e.target.blur(); });
 // ---- settings (G, Esc, gear). Pauses live play. Demo and capture never open it, and never read storage.
 const settingsPanel = document.getElementById('settings'), setbtn = document.getElementById('setbtn');
-const sensEl = document.getElementById('setsens'), sensVal = document.getElementById('setsensval'), invertEl = document.getElementById('setinvert'), dzEl = document.getElementById('setdz'), dzVal = document.getElementById('setdzval');
+const sensEl = document.getElementById('setsens'), sensVal = document.getElementById('setsensval'), invertEl = document.getElementById('setinvert'), dzEl = document.getElementById('setdz'), dzVal = document.getElementById('setdzval'), fovEl = document.getElementById('setfov'), fovVal = document.getElementById('setfovval');
 function formatSens(n) { const t = (Math.round(n * 100) / 100).toFixed(2).replace(/0$/, '').replace(/\.0$/, ''); return t + '×'; }
+function formatFov(n) { const rounded = Math.round(n * 10) / 10; return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + '°'; }
+function applyPlayFov(draw) {
+  R.setPlayFov(playFovOverride(settings));
+  if (draw && !pm.on && !scripted && !capture) show();
+}
 function sliderNum(el) {
   const min = Number(el.min), max = Number(el.max), step = Number(el.step), n = Number(el.value);
   if (!Number.isFinite(n) || !Number.isFinite(step) || step <= 0) return min;
@@ -340,13 +330,17 @@ function reflectSettings() {
   const dzText = settings.stickDeadzone.toFixed(2);
   if (Math.abs(Number(dzEl.value) - settings.stickDeadzone) > 1e-6) dzEl.value = String(settings.stickDeadzone);
   dzVal.textContent = dzText; dzEl.setAttribute('aria-valuetext', dzText);
+  const fovText = formatFov(settings.fov);
+  if (Math.abs(Number(fovEl.value) - settings.fov) > 1e-6) fovEl.value = String(settings.fov);
+  fovVal.textContent = fovText; fovEl.setAttribute('aria-valuetext', fovText);
 }
 function commitSettings(partial) {
-  settings = parseSettings({ v: SETTINGS_VERSION, lookSensitivity: partial.lookSensitivity, invertY: partial.invertY, stickDeadzone: partial.stickDeadzone });
+  settings = parseSettings({ v: SETTINGS_VERSION, lookSensitivity: partial.lookSensitivity, invertY: partial.invertY, stickDeadzone: partial.stickDeadzone, fov: partial.fov });
   reflectSettings();
   if (!scripted && !capture) saveSettings(safeStorage(), settings);
+  applyPlayFov(true);
 }
-function readPanel() { return { lookSensitivity: sliderNum(sensEl), invertY: invertEl.checked, stickDeadzone: sliderNum(dzEl) }; }
+function readPanel() { return { lookSensitivity: sliderNum(sensEl), invertY: invertEl.checked, stickDeadzone: sliderNum(dzEl), fov: sliderNum(fovEl) }; }
 function settingsFocusables() { return [...settingsPanel.querySelectorAll('button, input')].filter((el) => !el.disabled && !el.closest('[hidden]')); }
 function nodeInSettings(node) { return !!node && typeof node.nodeType === 'number' && settingsPanel.contains(node); }
 function trapSettingsTab(e) {
@@ -362,7 +356,7 @@ function releasePlayInput() {
 }
 function openSettings() {
   if (settingsOn || pm.on || scripted || capture) return;
-  settingsOn = true; releasePlayInput(); helpPanel.classList.remove('show');
+  settingsOn = true; releasePlayInput(); applyHelp(false, false);
   if (document.pointerLockElement) document.exitPointerLock();
   settingsPanel.hidden = false; setbtn.setAttribute('aria-expanded', 'true'); reflectSettings(); sensEl.focus();
 }
@@ -374,12 +368,15 @@ setbtn.addEventListener('click', (e) => { e.stopPropagation(); (settingsOn ? clo
 document.getElementById('setclose').addEventListener('click', (e) => { e.stopPropagation(); closeSettings(); });
 document.getElementById('setreset').addEventListener('click', (e) => { e.stopPropagation(); commitSettings(defaultSettings()); sensEl.focus(); });
 settingsPanel.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === settingsPanel) closeSettings(); });
-for (const el of [sensEl, dzEl, invertEl]) el.addEventListener('input', () => commitSettings(readPanel()));
+for (const el of [sensEl, dzEl, fovEl, invertEl]) el.addEventListener('input', () => commitSettings(readPanel()));
 reflectSettings();
+applyPlayFov(false);
 addEventListener('keydown', (e) => {
   if (scripted || capture || pm.on) return;
   if (!settingsOn) {
     if (e.repeat) return;
+    if (helpOn && e.code === 'Escape') { closeHelp(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.code === 'KeyH' || (e.code === 'Slash' && e.shiftKey) || e.key === '?') { toggleHelp(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.code === 'KeyG' || e.code === 'Escape') { openSettings(); e.preventDefault(); e.stopImmediatePropagation(); }
     return;
   }
@@ -398,6 +395,8 @@ addEventListener('mouseup', () => { pm.dragging = false; }, true);
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pm.dragging = false; });
 addEventListener('mousemove', (e) => { if (!pm.on) return; e.stopImmediatePropagation(); if (!pm.dragging && !document.pointerLockElement) return;
   pm.yaw -= e.movementX * 0.0025; pm.pitch = Math.max(-1.5, Math.min(1.5, pm.pitch - e.movementY * 0.0025)); }, true);
+// Photo FOV stays on pm.cam. Enter copies the cabin camera (already the settings FOV). The wheel then
+// scales only the photo camera between 12° and 100° and does not write settings or the play cameras.
 addEventListener('wheel', (e) => { if (!pm.on) return; e.preventDefault(); pm.cam.fov = Math.max(12, Math.min(100, pm.cam.fov * Math.exp(e.deltaY * 0.001))); }, { capture: true, passive: false });
 addEventListener('resize', () => pm.on && pmGuide());
 // follow the window size unless ?w= / ?h= pinned it (stills, captures); photo mode re-renders, play shows the next frame
@@ -408,7 +407,7 @@ if (!fixedSize) {
 function pmTick(dt) { const k = (c) => (pm.keys.has(c) ? 1 : 0), sp = (pm.keys.has('ShiftLeft') || pm.keys.has('ShiftRight') ? 0.4 : 2.2) * dt;
   const v = new THREE.Vector3(k('KeyD') - k('KeyA'), 0, k('KeyS') - k('KeyW')); if (v.lengthSq()) pm.cam.position.add(v.normalize().applyQuaternion(pm.cam.quaternion).multiplyScalar(sp));
   pm.roll += (k('KeyE') - k('KeyQ')) * 1.2 * dt * (sp < 0.05 ? 0.3 : 1); pmRender(); }
-if (capture || scripted) { pmbtn.remove(); helpBtn.remove(); setbtn.remove(); settingsPanel.remove(); }
+if (capture || scripted) { pmbtn.remove(); helpBtn.remove(); helpPanel.remove(); setbtn.remove(); settingsPanel.remove(); }
 window.dh = { debug: (v) => R.setDebug(v), get cam() { return { pos: R.camera.position.toArray(), near: R.camera.near, stats: R.camStats(), obj: R.camera }; }, // tests/freeplay_cam_check.mjs
   engage, disengage, toggle, get o() { return o; }, get ap() { return ap && { poi: ap.poi, blend: Math.min(1, apT / HANDOFF_S) }; },
   photo: { enter: pmEnter, exit: pmExit, cycle: pmCycle, hide: pmHide, save: pmSave, snap: pmSnap, get on() { return pm.on; }, get ratio() { return pm.ratio; }, set ratio(r) { pm.ratio = r; pmGuide(); },
@@ -422,7 +421,7 @@ else { let acc = 0, last = performance.now(); const loop = (now) => {
   // a long gap (tab hidden, phone lock) is dropped instead of simulating a quarter-second lurch
   if (!document.hidden && gap < 0.25) acc += gap; else acc = 0;
   if (document.hidden) keys.clear();
-  if (pm.on) { gamepad(); /* edge: Menu exits photo, View toggles help */ pmTick(Math.min(0.1, Math.max(gap, 0))); acc = 0; }
+  if (pm.on) { gamepad(); /* edge: Menu exits photo. View toggles the controls list only while playing. */ pmTick(Math.min(0.1, Math.max(gap, 0))); acc = 0; }
   else if (settingsOn) { acc = 0; releasePlayInput(); }
   else { let guard = 0; while (acc >= DT && guard++ < 8) { tick(); acc -= DT; } show(); }
   requestAnimationFrame(loop);

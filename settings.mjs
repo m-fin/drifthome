@@ -1,6 +1,7 @@
 // Player settings. Pure: no DOM, no localStorage, no sim state.
 // Live play maps mouse, touch-drag, and right-stick look through here, and applies the stick deadzone.
-// The scripted demo and headless replays never import this, so seeds 1–8 stay on the old inputs.
+// index.html is the only caller of loadSettings. ?demo=1, capture, and headless replays use defaultSettings()
+// or never read storage, so seeds 1–8 stay on the old inputs. render.mjs imports builtinFov only.
 
 export const STORAGE_KEY = 'drifthome.settings.v1';
 export const SETTINGS_VERSION = 1;
@@ -15,16 +16,26 @@ export const LOOK = Object.freeze({
   stickHelm: Object.freeze({ yaw: 1.7, pitch: 1.25 }),
 });
 
+// fov 58 is the landscape cabin camera the game already draws (render.mjs replaces the
+// PerspectiveCamera constructor's 60/75 with 58 landscape / 62 portrait before the first frame).
+// Chase is 55 landscape / 68 portrait (space.mjs). Those four stay in place while fov is 58.
+export const FOV_MIN = 58, FOV_MAX = 100;
+export const BASE_FOV = Object.freeze({
+  cabin: Object.freeze({ landscape: 58, portrait: 62 }),
+  chase: Object.freeze({ landscape: 55, portrait: 68 }),
+});
+
 export const DEFAULT_SETTINGS = Object.freeze({
   lookSensitivity: 1,
   invertY: false,
   stickDeadzone: 0.15,
+  fov: 58,
 });
 
 const SENS_MIN = 0.25, SENS_MAX = 3, DZ_MIN = 0, DZ_MAX = 0.5;
 
 export function defaultSettings() {
-  return { lookSensitivity: DEFAULT_SETTINGS.lookSensitivity, invertY: DEFAULT_SETTINGS.invertY, stickDeadzone: DEFAULT_SETTINGS.stickDeadzone };
+  return { lookSensitivity: DEFAULT_SETTINGS.lookSensitivity, invertY: DEFAULT_SETTINGS.invertY, stickDeadzone: DEFAULT_SETTINGS.stickDeadzone, fov: DEFAULT_SETTINGS.fov };
 }
 
 function pickNum(value, min, max, fallback) {
@@ -44,6 +55,7 @@ export function parseSettings(raw) {
       lookSensitivity: pickNum(data.lookSensitivity, SENS_MIN, SENS_MAX, DEFAULT_SETTINGS.lookSensitivity),
       invertY: data.invertY === true,
       stickDeadzone: pickNum(data.stickDeadzone, DZ_MIN, DZ_MAX, DEFAULT_SETTINGS.stickDeadzone),
+      fov: pickNum(data.fov, FOV_MIN, FOV_MAX, DEFAULT_SETTINGS.fov),
     };
   } catch {
     return defaultSettings();
@@ -68,6 +80,7 @@ export function saveSettings(storage, settings) {
       lookSensitivity: src.lookSensitivity,
       invertY: src.invertY,
       stickDeadzone: src.stickDeadzone,
+      fov: src.fov,
     });
     storage.setItem(STORAGE_KEY, JSON.stringify({ v: SETTINGS_VERSION, ...clean }));
     return true;
@@ -77,6 +90,28 @@ export function saveSettings(storage, settings) {
 }
 
 // yaw stays positive. pitch is negative when invert Y is on, so existing look signs flip only on that axis.
+// Cabin is portrait only when the view is taller than it is wide (a square stays 58).
+// Chase is landscape only when the view is wider than it is tall (a square stays 68).
+export function builtinFov(kind, width, height) {
+  const row = kind === 'chase' ? BASE_FOV.chase : BASE_FOV.cabin;
+  if (kind === 'chase') return width > height ? row.landscape : row.portrait;
+  return width < height ? row.portrait : row.landscape;
+}
+
+// Degrees for that camera. The default fov keeps today's aspect rules; any other value replaces both.
+export function activeFov(settings, kind, width, height) {
+  const fov = settings && settings.fov;
+  if (typeof fov !== 'number' || fov === DEFAULT_SETTINGS.fov) return builtinFov(kind, width, height);
+  return fov;
+}
+
+// null tells the renderer to keep the built-in aspect FOVs. A number overrides cabin and chase.
+export function playFovOverride(settings) {
+  const fov = settings && settings.fov;
+  if (typeof fov !== 'number' || fov === DEFAULT_SETTINGS.fov) return null;
+  return fov;
+}
+
 export function lookScale(settings) {
   const s = settings.lookSensitivity;
   return { yaw: s, pitch: settings.invertY ? -s : s };

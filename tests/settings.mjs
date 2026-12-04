@@ -2,7 +2,9 @@
 // node tests/settings.mjs
 import {
   DEFAULT_SETTINGS, LOOK, STORAGE_KEY, SETTINGS_VERSION, TRIGGER_HANDOFF,
+  FOV_MIN, FOV_MAX, BASE_FOV,
   defaultSettings, parseSettings, loadSettings, saveSettings, lookScale,
+  builtinFov, activeFov, playFovOverride,
   pointerLook, footStickLook, helmStickLook, axisDeadzone, radialStick,
 } from '../settings.mjs';
 
@@ -12,6 +14,9 @@ const near = (a, b, e = 1e-12) => Math.abs(a - b) <= e;
 
 ok(STORAGE_KEY === 'drifthome.settings.v1' && SETTINGS_VERSION === 1, 'namespaced versioned storage key');
 ok(DEFAULT_SETTINGS.lookSensitivity === 1 && DEFAULT_SETTINGS.invertY === false && DEFAULT_SETTINGS.stickDeadzone === 0.15, 'defaults match today (1x, no invert, DZ 0.15)');
+ok(FOV_MIN === 58 && FOV_MAX === 100 && DEFAULT_SETTINGS.fov === 58, 'fov default is 58, the landscape cabin camera, and the slider spans 58–100');
+ok(BASE_FOV.cabin.landscape === 58 && BASE_FOV.cabin.portrait === 62, 'cabin cameras stay 58 landscape / 62 portrait');
+ok(BASE_FOV.chase.landscape === 55 && BASE_FOV.chase.portrait === 68, 'chase cameras stay 55 landscape / 68 portrait');
 ok(TRIGGER_HANDOFF === 0.15, 'trigger hand-off stays at the old deadzone');
 ok(LOOK.mouse.yaw === 0.004 && LOOK.mouse.pitch === 0.003, 'mouse look gains');
 ok(LOOK.touch.yaw === 0.005 && LOOK.touch.pitch === 0.0035, 'touch-drag look gains');
@@ -20,13 +25,13 @@ ok(LOOK.stickHelm.yaw === 1.7 && LOOK.stickHelm.pitch === 1.25, 'helm right stic
 
 const fresh = defaultSettings();
 fresh.lookSensitivity = 9;
-ok(defaultSettings().lookSensitivity === 1 && DEFAULT_SETTINGS.lookSensitivity === 1, 'defaultSettings() is a copy');
+ok(defaultSettings().lookSensitivity === 1 && defaultSettings().fov === 58 && DEFAULT_SETTINGS.lookSensitivity === 1, 'defaultSettings() is a copy');
 
 // --- parse: invalid / missing / out of range fall back per field, or entirely when the blob is unusable
 const hostile = [undefined, null, '', '   ', 'nope', 'null', '[]', '0', 'true', '{', 1, true, false, [], () => {}];
 for (const h of hostile) {
   const g = parseSettings(h);
-  ok(g.lookSensitivity === 1 && g.invertY === false && g.stickDeadzone === 0.15, `hostile ${JSON.stringify(h)} -> defaults`);
+  ok(g.lookSensitivity === 1 && g.invertY === false && g.stickDeadzone === 0.15 && g.fov === 58, `hostile ${JSON.stringify(h)} -> defaults`);
 }
 ok(parseSettings('{}').stickDeadzone === 0.15, 'object without version -> defaults');
 ok(parseSettings({ lookSensitivity: 2, invertY: true, stickDeadzone: 0.2 }).lookSensitivity === 1, 'missing version -> defaults');
@@ -35,7 +40,7 @@ ok(parseSettings('{"v":"1","lookSensitivity":2}').lookSensitivity === 1, 'string
 
 {
   const g = parseSettings({ v: 1, lookSensitivity: 2, invertY: true, stickDeadzone: 0.3, extra: 'ignore' });
-  ok(g.lookSensitivity === 2 && g.invertY === true && g.stickDeadzone === 0.3 && g.extra === undefined, 'valid v1 object');
+  ok(g.lookSensitivity === 2 && g.invertY === true && g.stickDeadzone === 0.3 && g.fov === 58 && g.extra === undefined, 'valid v1 object keeps default fov when the field is missing');
 }
 {
   const g = parseSettings('{"v":1,"lookSensitivity":0.25,"invertY":false,"stickDeadzone":0}');
@@ -58,6 +63,13 @@ for (const bad of [-0.01, 0.5001, 1, 2, NaN, Infinity, '0.15', null]) {
   ok(g.stickDeadzone === 0.15 && g.lookSensitivity === 1.5 && g.invertY === true, `deadzone ${bad} falls back, other fields kept`);
 }
 ok(parseSettings({ v: 1, invertY: false }).invertY === false, 'explicit invert false');
+ok(parseSettings({ v: 1, fov: 58 }).fov === 58 && parseSettings({ v: 1, fov: 100 }).fov === 100, 'fov range edges');
+ok(parseSettings({ v: 1, fov: 75.5 }).fov === 75.5, 'fov accepts an in-range fraction');
+for (const bad of [57.999, 100.001, 0, 30, 180, NaN, Infinity, -Infinity, '70', null, undefined, false]) {
+  const g = parseSettings({ v: 1, lookSensitivity: 1.5, invertY: true, stickDeadzone: 0.2, fov: bad });
+  ok(g.fov === 58 && g.lookSensitivity === 1.5 && g.invertY === true && g.stickDeadzone === 0.2, `fov ${bad} falls back to 58, other fields kept`);
+}
+ok(parseSettings({ v: 2, fov: 80, lookSensitivity: 2 }).fov === 58, 'wrong version drops a valid fov');
 ok(parseSettings({ v: 1, invertY: 1 }).invertY === false, 'invert 1 is not true');
 
 // --- storage: missing, throwing, and round-trip
@@ -91,7 +103,48 @@ ok(saveSettings({ setItem() { throw new Error('quota'); } }, defaultSettings()) 
   const s = mem();
   saveSettings(s, { v: 99, lookSensitivity: 80, invertY: 'no', stickDeadzone: -4, extra: 1 });
   const got = loadSettings(s);
-  ok(got.lookSensitivity === 1 && got.invertY === false && got.stickDeadzone === 0.15, 'save writes parsed defaults when given garbage');
+  ok(got.lookSensitivity === 1 && got.invertY === false && got.stickDeadzone === 0.15 && got.fov === 58, 'save writes parsed defaults when given garbage');
+}
+{
+  const s = mem();
+  const want = parseSettings({ v: 1, lookSensitivity: 2, invertY: true, stickDeadzone: 0.2, fov: 73 });
+  ok(saveSettings(s, want) === true, 'save with fov returns true');
+  const raw = JSON.parse(s.dump()[STORAGE_KEY]);
+  ok(raw.v === 1 && raw.fov === 73 && raw.lookSensitivity === 2, 'saved blob keeps fov');
+  const got = loadSettings(s);
+  ok(got.fov === 73 && got.lookSensitivity === 2 && got.invertY === true && got.stickDeadzone === 0.2, 'fov round trip');
+}
+{
+  const s = mem({ [STORAGE_KEY]: '{"v":1,"lookSensitivity":1.25,"invertY":true,"stickDeadzone":0.2}' });
+  const got = loadSettings(s);
+  ok(got.fov === 58 && got.lookSensitivity === 1.25 && got.invertY === true && got.stickDeadzone === 0.2, 'old blob without fov defaults fov and keeps the rest');
+}
+{
+  const s = mem({ [STORAGE_KEY]: '{"v":1,"lookSensitivity":1.5,"invertY":false,"stickDeadzone":0.2,"fov":140}' });
+  ok(loadSettings(s).fov === 58 && loadSettings(s).lookSensitivity === 1.5, 'load replaces an out-of-range fov with 58');
+}
+{
+  const s = mem({ [STORAGE_KEY]: 'not-json' });
+  ok(loadSettings(s).fov === 58, 'corrupt JSON defaults fov');
+}
+{
+  const s = mem();
+  saveSettings(s, { lookSensitivity: 2, invertY: false, stickDeadzone: 0.15, fov: 40 });
+  ok(loadSettings(s).fov === 58 && loadSettings(s).lookSensitivity === 2, 'save writes the default fov when given an out-of-range value');
+}
+
+// --- fov: default keeps every current player camera; any other value replaces cabin and chase
+ok(builtinFov('cabin', 1280, 720) === 58 && builtinFov('cabin', 720, 1280) === 62 && builtinFov('cabin', 800, 800) === 58, 'cabin builtin fov, square counts as landscape');
+ok(builtinFov('chase', 1280, 720) === 55 && builtinFov('chase', 720, 1280) === 68 && builtinFov('chase', 800, 800) === 68, 'chase builtin fov, square counts as portrait');
+{
+  const d = defaultSettings();
+  ok(playFovOverride(d) === null && playFovOverride(parseSettings({ v: 1 })) === null, 'default fov does not override the cameras');
+  ok(activeFov(d, 'cabin', 1280, 720) === 58 && activeFov(d, 'cabin', 400, 800) === 62, 'default cabin fov matches today');
+  ok(activeFov(d, 'chase', 1280, 720) === 55 && activeFov(d, 'chase', 400, 800) === 68, 'default chase fov matches today');
+  const wide = parseSettings({ v: 1, fov: 80, lookSensitivity: 1, invertY: false, stickDeadzone: 0.15 });
+  ok(playFovOverride(wide) === 80, 'a chosen fov is the override');
+  ok(activeFov(wide, 'cabin', 1280, 720) === 80 && activeFov(wide, 'cabin', 400, 800) === 80 && activeFov(wide, 'chase', 1920, 1080) === 80 && activeFov(wide, 'chase', 400, 900) === 80, 'a chosen fov replaces cabin and chase at any aspect');
+  ok(playFovOverride(parseSettings({ v: 1, fov: 58 })) === null && activeFov(parseSettings({ v: 1, fov: 100 }), 'chase', 1280, 720) === 100, '58 stays on the built-in rules; 100 applies');
 }
 
 // --- look scale. Default multipliers are 1, so the signs already in index.html stay put.

@@ -4,6 +4,7 @@ import { LAYOUT, BOLT, SEAT_POS } from './game.mjs';
 import { buildWorld } from './world.mjs';
 import { createSpace } from './space.mjs';
 import { EXTERIOR } from './director.mjs';
+import { builtinFov } from './settings.mjs';
 export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
   const touchPoints = (typeof navigator !== 'undefined' && navigator.maxTouchPoints) || 0;
   const coarse = !!opt.freePlay && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -27,7 +28,7 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
   applyPixels(W, H);
   const shadowStride = handheld && pixelScale ? 2 : 0; let shadowTick = 0;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05060f);
-  const cam = new THREE.PerspectiveCamera(W > H ? 60 : 75, W / H, 0.1, 1000); // near/far tightened from 0.05/2000 (depth precision x4 at the walls)
+  const cam = new THREE.PerspectiveCamera(builtinFov('cabin', W, H), W / H, 0.1, 1000); // near/far tightened from 0.05/2000 (depth precision x4 at the walls). 58 landscape / 62 portrait.
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
   const add = (geo, mat, p, rot) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); if (rot) m.rotation.set(...rot); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   const box = (s, mat, p) => add(new THREE.BoxGeometry(...s), mat, p);
@@ -128,6 +129,21 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
   const hull = new THREE.Mesh(new THREE.CylinderGeometry(BOLT.r, BOLT.r, BOLT.down + BOLT.up, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xff3df0, wireframe: true, depthTest: false }));
   hull.renderOrder = 10; dbg.add(hull);
   let space = null; // exterior scene, built on first use so cabin-only stills stay as cheap as before
+  let playFov = null; // null: cabin 58/62 and chase 55/68. A number overrides both player cameras.
+  function applyCameraFov() {
+    cam.aspect = W / H;
+    cam.fov = playFov == null ? builtinFov('cabin', W, H) : playFov;
+    cam.updateProjectionMatrix();
+    if (!space) return;
+    space.camera.aspect = W / H;
+    space.camera.fov = playFov == null ? builtinFov('chase', W, H) : playFov;
+    space.camera.updateProjectionMatrix();
+  }
+  function setPlayFov(fov) {
+    playFov = typeof fov === 'number' && Number.isFinite(fov) ? fov : null;
+    applyCameraFov();
+    return playFov;
+  }
   function render(o, view = 'follow') {
     if (shadowStride > 1) { r.shadowMap.autoUpdate = false; if (shadowTick++ % shadowStride === 0) r.shadowMap.needsUpdate = true; }
     // free play at the helm: the follow camera would sit inside the cabin while the ship flies. Chase (and the docked frame) already exist for capture.
@@ -138,7 +154,10 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
       else if (inBay) view = 'launch';
       else if (o.ship.mode === 'flight' || o.ship.mode === 'landed') view = 'chase';
     }
-    if (EXTERIOR.has(view) && o.ship) { space ||= createSpace(THREE, skyWorld || buildWorld(seed), seed, W, H); space.update(o, view); r.render(space.scene, space.camera); return; }
+    if (EXTERIOR.has(view) && o.ship) {
+      if (!space) { space = createSpace(THREE, skyWorld || buildWorld(seed), seed, W, H); applyCameraFov(); }
+      space.update(o, view); r.render(space.scene, space.camera); return;
+    }
     orientSky(o);
     bolt.position.set(o.pos[0], o.pos[1] + BY, o.pos[2]); bolt.rotation.set(0, o.yaw, 0);
     const t = o.t_s, sleep = o.mode === 'sleep', fl = o.mode === 'float';
@@ -206,7 +225,7 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
   // then pulled in along the ideal line. A candidate is used only if the ray from Bolt's head to it is clear of
   // cabin geometry (bunk, crates, handhold rings, walls). Vertical uses a narrower FOV and a lower aim so the frame
   // isn't a quarter ceiling.
-  const portrait = W < H; cam.fov = portrait ? 62 : 58; cam.updateProjectionMatrix();
+  const portrait = W < H; applyCameraFov();
   // small/thin things (handhold rings, lamp bulbs, mug, console screens, window trims) don't block the camera: briefly passing
   // behind a 4 cm ring used to yank the camera in and back out (the remaining follow-cam pops)
   const thin = (m) => m.userData.shadowProxy || m.material === trim || // v3: handhold rings count again (they block the view / LOS)
@@ -397,20 +416,20 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
     Object.assign(fc, { idx: tgt ? 1 : -1, tick, room, view: 'follow' });
     cam.position.copy(fc.pos); cam.lookAt(P[0], aimY, P[2]);
   }
-  // window resize (free play): new drawing-buffer size, aspect and the same portrait/landscape FOV rules as at start.
-  // The exterior camera keeps its own FOV rule (space.mjs); its 9:16 framing offsets are still chosen once, at creation.
+  // window resize (free play): new drawing-buffer size and aspect. Default FOV keeps the portrait/landscape
+  // rules (cabin 62/58, chase 68/55). A chosen play FOV stays on both cameras. Chase 9:16 framing offsets
+  // are still chosen once, at creation.
   function resize(w, h) {
     if (!(w > 0 && h > 0) || (w === W && h === H)) return false; W = w; H = h; r.setSize(w, h, false); applyPixels(w, h);
-    cam.aspect = w / h; cam.fov = w < h ? 62 : 58; cam.updateProjectionMatrix();
-    if (space) { space.camera.aspect = w / h; space.camera.fov = w > h ? 55 : 68; space.camera.updateProjectionMatrix(); }
+    applyCameraFov();
     return true;
   }
   function preloadSpace(obs) {
     if (space || !skyWorld || !obs || obs.m1) return false;
     const rt = new THREE.WebGLRenderTarget(16, 16);
-    space = createSpace(THREE, skyWorld, seed, W, H); space.update(obs, 'chase');
+    space = createSpace(THREE, skyWorld, seed, W, H); applyCameraFov(); space.update(obs, 'chase');
     r.setRenderTarget(rt); r.render(space.scene, space.camera); r.setRenderTarget(null); rt.dispose();
     return true;
   }
-  return { render, resize, preloadSpace, placeCam, renderer: r, scene, camera: cam, bolt, get space() { return space; }, get quality() { return { handheld, pixelRatio: r.getPixelRatio(), shadowStride }; }, setDebug(v) { dbg.visible = !!v; return dbg.visible; }, get debug() { return dbg.visible; }, camStats: () => ({ cuts: fc.cuts, roomCuts: fc.roomCuts, pulls: fc.pulls, fixed: fc.fixed, capped: fc.capped, idx: fc.idx, room: fc.room, why: fc.why, tgt: fc.tgt && fc.tgt.map(v => +v.toFixed(2)) }) /* why: what moved the camera this frame (occ/retarget/hit/pitch/rings), for the tests */ };
+  return { render, resize, preloadSpace, placeCam, setPlayFov, renderer: r, scene, camera: cam, bolt, get space() { return space; }, get quality() { return { handheld, pixelRatio: r.getPixelRatio(), shadowStride }; }, setDebug(v) { dbg.visible = !!v; return dbg.visible; }, get debug() { return dbg.visible; }, camStats: () => ({ cuts: fc.cuts, roomCuts: fc.roomCuts, pulls: fc.pulls, fixed: fc.fixed, capped: fc.capped, idx: fc.idx, room: fc.room, why: fc.why, tgt: fc.tgt && fc.tgt.map(v => +v.toFixed(2)) }) /* why: what moved the camera this frame (occ/retarget/hit/pitch/rings), for the tests */ };
 }

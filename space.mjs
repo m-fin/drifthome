@@ -5,7 +5,7 @@ import { SHIP } from './world.mjs';
 export function createSpace(THREE, W, seed, PW, PH) {
   const scene = new THREE.Scene(); const SPACE_BG = new THREE.Color(0x070814), SKY_BG = new THREE.Color(0x8fb2d8);
   scene.background = SPACE_BG.clone(); scene.fog = new THREE.FogExp2(0x2a1a3a, 0);
-  const cam = new THREE.PerspectiveCamera(PW > PH ? 55 : 68, PW / PH, 0.5, 40000);
+  const cam = new THREE.PerspectiveCamera(PW > PH ? 55 : 68, PW / PH, 0.5, 40000); // keep 55/68 equal to BASE_FOV.chase; live play may overwrite both after creation
   let rs = (seed * 7919 + 17) >>> 0; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
   const V = (a) => new THREE.Vector3(...a);
   // --- small deterministic 3D value noise for rocks and terrain
