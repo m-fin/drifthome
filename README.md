@@ -43,6 +43,8 @@ Look sensitivity scales the mouse, the right stick, and a touch drag from 0.25×
 
 Field of view is the vertical angle of the player cameras, from 58° to 100°. The default is 58°, which is the landscape cabin camera, so a player who never touches it sees the same picture as before. At 58° the game keeps today's cameras: the cabin camera is 58° in landscape and 62° in portrait, and the chase camera is 55° in landscape and 68° in portrait. Any other value is applied live to both cameras and stays put when the window is resized. Photo mode still starts from the cabin camera's current field of view, then the scroll wheel changes only the photo camera (12° to 100°) and does not write the setting.
 
+Render resolution is how large a picture the view draws, from 50% to 100% in steps of 10. 100% is the default and keeps today's pixel ratio: the device pixel ratio, capped at 1.35 on a phone or tablet and 1.6 on a larger screen, then held to a 1280×720 or 1600×900 pixel budget, and never under 0.75. A lower percent multiplies that ratio and applies immediately, including when the window is resized. Photo mode still saves at the chosen frame size. `?demo=1` and headless replays ignore the saved value and stay at 100%.
+
 The browser stores them under the `localStorage` key `drifthome.settings.v1`. A missing, broken, or out-of-range value falls back to the default, and if storage is blocked the game still runs. `?demo=1` and headless replays ignore saved settings, so the scripted flight does not change.
 
 ## Tests
