@@ -4,7 +4,7 @@ import { LAYOUT, BOLT, SEAT_POS } from './game.mjs';
 import { buildWorld } from './world.mjs';
 import { createSpace } from './space.mjs';
 import { EXTERIOR } from './director.mjs';
-import { builtinFov } from './settings.mjs';
+import { builtinFov, renderPixelRatio } from './settings.mjs';
 export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
   const touchPoints = (typeof navigator !== 'undefined' && navigator.maxTouchPoints) || 0;
   const coarse = !!opt.freePlay && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -12,15 +12,14 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: !handheld, preserveDrawingBuffer: true, powerPreference: handheld ? 'low-power' : 'high-performance' });
   r.setSize(W, H, false); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
   let pixelScale = !!opt.pixelScale;
-  // Live play only: cap the drawing buffer so a phone (or a 2x laptop) doesn't shade three shadow maps at 3x.
-  // Stills, captures and the headless checks pass a fixed size and keep a 1:1 buffer.
+  // Live play only. renderScale 1 is the cap this renderer already used (settings.mjs renderPixelRatio):
+  // devicePixelRatio, capped at 1.35 handheld / 1.6 otherwise, then a 1280×720 / 1600×900 budget, never under 0.75.
+  // A lower scale multiplies that ratio. Stills, captures and the headless checks pass a fixed size and keep a 1:1 buffer.
+  let renderScale = (typeof opt.renderScale === 'number' && Number.isFinite(opt.renderScale) && opt.renderScale > 0) ? opt.renderScale : 1;
   function applyPixels(w, h) {
     if (!pixelScale) { if (r.getPixelRatio() !== 1) r.setPixelRatio(1); return; }
     const hand = handheld || (touchPoints > 0 && Math.min(w, h) < 820);
-    let pr = Math.min(globalThis.devicePixelRatio || 1, hand ? 1.35 : 1.6);
-    const cap = hand ? 1280 * 720 : 1600 * 900;
-    if (w * h * pr * pr > cap) pr = Math.sqrt(cap / Math.max(1, w * h));
-    r.setPixelRatio(Math.max(0.75, Math.min(pr, hand ? 1.35 : 1.6)));
+    r.setPixelRatio(renderPixelRatio(globalThis.devicePixelRatio, w, h, hand, renderScale));
     // the drawing buffer is pr times the window; the element itself stays window-sized (otherwise a 1.35x buffer spills off a phone)
     r.domElement.style.width = w + 'px';
     r.domElement.style.height = h + 'px';
@@ -143,6 +142,14 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
     playFov = typeof fov === 'number' && Number.isFinite(fov) ? fov : null;
     applyCameraFov();
     return playFov;
+  }
+  // Same scale on the next resize. Skips setPixelRatio when the value did not change, so the other sliders don't rebuild the buffer.
+  function setRenderScale(scale) {
+    const next = typeof scale === 'number' && Number.isFinite(scale) && scale > 0 ? scale : 1;
+    if (next === renderScale) return renderScale;
+    renderScale = next;
+    applyPixels(W, H);
+    return renderScale;
   }
   function render(o, view = 'follow') {
     if (shadowStride > 1) { r.shadowMap.autoUpdate = false; if (shadowTick++ % shadowStride === 0) r.shadowMap.needsUpdate = true; }
@@ -416,9 +423,9 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
     Object.assign(fc, { idx: tgt ? 1 : -1, tick, room, view: 'follow' });
     cam.position.copy(fc.pos); cam.lookAt(P[0], aimY, P[2]);
   }
-  // window resize (free play): new drawing-buffer size and aspect. Default FOV keeps the portrait/landscape
-  // rules (cabin 62/58, chase 68/55). A chosen play FOV stays on both cameras. Chase 9:16 framing offsets
-  // are still chosen once, at creation.
+  // window resize (free play): new drawing-buffer size and aspect, at the current render resolution.
+  // 100% keeps today's pixel-ratio cap. Default FOV keeps the portrait/landscape rules (cabin 62/58, chase 68/55).
+  // A chosen play FOV stays on both cameras. Chase 9:16 framing offsets are still chosen once, at creation.
   function resize(w, h) {
     if (!(w > 0 && h > 0) || (w === W && h === H)) return false; W = w; H = h; r.setSize(w, h, false); applyPixels(w, h);
     applyCameraFov();
@@ -431,5 +438,5 @@ export function createRenderer(canvas, W, H, seed = 1, opt = {}) {
     r.setRenderTarget(rt); r.render(space.scene, space.camera); r.setRenderTarget(null); rt.dispose();
     return true;
   }
-  return { render, resize, preloadSpace, placeCam, setPlayFov, renderer: r, scene, camera: cam, bolt, get space() { return space; }, get quality() { return { handheld, pixelRatio: r.getPixelRatio(), shadowStride }; }, setDebug(v) { dbg.visible = !!v; return dbg.visible; }, get debug() { return dbg.visible; }, camStats: () => ({ cuts: fc.cuts, roomCuts: fc.roomCuts, pulls: fc.pulls, fixed: fc.fixed, capped: fc.capped, idx: fc.idx, room: fc.room, why: fc.why, tgt: fc.tgt && fc.tgt.map(v => +v.toFixed(2)) }) /* why: what moved the camera this frame (occ/retarget/hit/pitch/rings), for the tests */ };
+  return { render, resize, preloadSpace, placeCam, setPlayFov, setRenderScale, renderer: r, scene, camera: cam, bolt, get space() { return space; }, get quality() { return { handheld, pixelRatio: r.getPixelRatio(), shadowStride, renderScale }; }, setDebug(v) { dbg.visible = !!v; return dbg.visible; }, get debug() { return dbg.visible; }, camStats: () => ({ cuts: fc.cuts, roomCuts: fc.roomCuts, pulls: fc.pulls, fixed: fc.fixed, capped: fc.capped, idx: fc.idx, room: fc.room, why: fc.why, tgt: fc.tgt && fc.tgt.map(v => +v.toFixed(2)) }) /* why: what moved the camera this frame (occ/retarget/hit/pitch/rings), for the tests */ };
 }

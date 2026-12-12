@@ -1,10 +1,12 @@
-// Player settings: parse, look scale, and stick deadzone. The sim does not import this.
+// Player settings: parse, look scale, stick deadzone, field of view, and render resolution. The sim does not import this.
 // node tests/settings.mjs
+import { readFileSync } from 'node:fs';
 import {
   DEFAULT_SETTINGS, LOOK, STORAGE_KEY, SETTINGS_VERSION, TRIGGER_HANDOFF,
   FOV_MIN, FOV_MAX, BASE_FOV,
+  RENDER_SCALE_MIN, RENDER_SCALE_MAX, RENDER_SCALE_STEP,
   defaultSettings, parseSettings, loadSettings, saveSettings, lookScale,
-  builtinFov, activeFov, playFovOverride,
+  builtinFov, activeFov, playFovOverride, renderPixelRatio,
   pointerLook, footStickLook, helmStickLook, axisDeadzone, radialStick,
 } from '../settings.mjs';
 
@@ -72,6 +74,26 @@ for (const bad of [57.999, 100.001, 0, 30, 180, NaN, Infinity, -Infinity, '70', 
 ok(parseSettings({ v: 2, fov: 80, lookSensitivity: 2 }).fov === 58, 'wrong version drops a valid fov');
 ok(parseSettings({ v: 1, invertY: 1 }).invertY === false, 'invert 1 is not true');
 
+// --- render resolution: 1 is 100% of today's pixel ratio. Missing or broken falls back; other fields stay.
+ok(DEFAULT_SETTINGS.renderScale === 1, 'render resolution defaults to 100%');
+{
+  const copy = defaultSettings();
+  copy.renderScale = 0.5;
+  ok(defaultSettings().renderScale === 1 && DEFAULT_SETTINGS.renderScale === 1, 'defaultSettings() copies render resolution');
+}
+for (const h of hostile) ok(parseSettings(h).renderScale === 1, `hostile ${JSON.stringify(h)} render resolution -> 100%`);
+{
+  const g = parseSettings({ v: 1, lookSensitivity: 2, invertY: true, stickDeadzone: 0.3, fov: 73 });
+  ok(g.renderScale === 1 && g.fov === 73 && g.lookSensitivity === 2 && g.invertY === true && g.stickDeadzone === 0.3, 'v1 blob without render resolution stays at 100% and keeps the rest');
+}
+ok(parseSettings({ v: 1, renderScale: 0.5 }).renderScale === 0.5 && parseSettings({ v: 1, renderScale: 1 }).renderScale === 1, 'render resolution range edges');
+ok(parseSettings({ v: 1, renderScale: 0.75 }).renderScale === 0.75, 'render resolution accepts an in-range fraction');
+for (const bad of [0.499, 1.001, 0, 0.25, 2, 50, 100, NaN, Infinity, -Infinity, '0.5', null, undefined, false]) {
+  const g = parseSettings({ v: 1, lookSensitivity: 1.5, invertY: true, stickDeadzone: 0.2, fov: 80, renderScale: bad });
+  ok(g.renderScale === 1 && g.fov === 80 && g.lookSensitivity === 1.5 && g.invertY === true && g.stickDeadzone === 0.2, `render resolution ${bad} falls back to 100%, other fields kept`);
+}
+ok(parseSettings({ v: 2, renderScale: 0.5, lookSensitivity: 2 }).renderScale === 1, 'wrong version drops a valid render resolution');
+
 // --- storage: missing, throwing, and round-trip
 function mem(initial = {}) {
   const m = new Map(Object.entries(initial));
@@ -131,6 +153,29 @@ ok(saveSettings({ setItem() { throw new Error('quota'); } }, defaultSettings()) 
   const s = mem();
   saveSettings(s, { lookSensitivity: 2, invertY: false, stickDeadzone: 0.15, fov: 40 });
   ok(loadSettings(s).fov === 58 && loadSettings(s).lookSensitivity === 2, 'save writes the default fov when given an out-of-range value');
+}
+{
+  const s = mem();
+  const want = parseSettings({ v: 1, lookSensitivity: 2, invertY: true, stickDeadzone: 0.2, fov: 73, renderScale: 0.5 });
+  ok(saveSettings(s, want) === true, 'save with render resolution returns true');
+  const raw = JSON.parse(s.dump()[STORAGE_KEY]);
+  ok(raw.v === 1 && raw.renderScale === 0.5 && raw.fov === 73 && raw.lookSensitivity === 2, 'saved blob keeps render resolution');
+  const got = loadSettings(s);
+  ok(got.renderScale === 0.5 && got.fov === 73 && got.lookSensitivity === 2 && got.invertY === true && got.stickDeadzone === 0.2, 'render resolution round trip');
+}
+{
+  const s = mem({ [STORAGE_KEY]: '{"v":1,"lookSensitivity":1.25,"invertY":true,"stickDeadzone":0.2,"fov":80}' });
+  const got = loadSettings(s);
+  ok(got.renderScale === 1 && got.fov === 80 && got.lookSensitivity === 1.25 && got.invertY === true && got.stickDeadzone === 0.2, 'old blob without render resolution stays at 100% and keeps fov');
+}
+{
+  const s = mem({ [STORAGE_KEY]: '{"v":1,"lookSensitivity":1.5,"invertY":false,"stickDeadzone":0.2,"fov":70,"renderScale":0.1}' });
+  ok(loadSettings(s).renderScale === 1 && loadSettings(s).fov === 70 && loadSettings(s).lookSensitivity === 1.5, 'load replaces an out-of-range render resolution with 100%');
+}
+{
+  const s = mem();
+  saveSettings(s, { lookSensitivity: 2, invertY: false, stickDeadzone: 0.15, fov: 58, renderScale: 4 });
+  ok(loadSettings(s).renderScale === 1 && loadSettings(s).lookSensitivity === 2, 'save writes 100% when given an out-of-range render resolution');
 }
 
 // --- fov: default keeps every current player camera; any other value replaces cabin and chase
@@ -222,6 +267,49 @@ ok(axisDeadzone(0.15, 0.15) === 0.15 && axisDeadzone(0.149999, 0.15) === 0, 'dea
   ok(wide.forward === 0 && wide.strafe === 0, 'a raised deadzone swallows 0.2');
   const edge = radialStick(1, 0, 0);
   ok(near(edge.strafe, 1) && near(edge.forward, 0), 'zero deadzone keeps a full stick');
+}
+
+// --- render resolution pixel ratio. 100% is the formula that used to live in render.mjs applyPixels.
+// Handheld caps devicePixelRatio at 1.35 and the buffer at 1280×720. Otherwise 1.6 and 1600×900.
+// The result is never under 0.75 at 100%. A lower scale multiplies that ratio (so it may go under 0.75).
+ok(RENDER_SCALE_MIN === 0.5 && RENDER_SCALE_MAX === 1 && RENDER_SCALE_STEP === 0.1, 'render resolution runs from 50% to 100% in steps of 10%');
+function oldPixelRatio(dpr, w, h, hand) {
+  let pr = Math.min(dpr || 1, hand ? 1.35 : 1.6);
+  const cap = hand ? 1280 * 720 : 1600 * 900;
+  if (w * h * pr * pr > cap) pr = Math.sqrt(cap / Math.max(1, w * h));
+  return Math.max(0.75, Math.min(pr, hand ? 1.35 : 1.6));
+}
+const dprs = [undefined, 0, 1, 1.25, 1.35, 1.5, 1.6, 2, 3];
+const views = [[390, 844], [1280, 720], [1920, 1080], [800, 800], [2560, 1440], [1200, 1600], [400, 700], [1, 1]];
+const scales = [0.5, 0.6, 0.75, 0.9, 1];
+let ratioBad = 0;
+for (const hand of [false, true]) for (const dpr of dprs) for (const [w, h] of views) for (const scale of scales) {
+  const base = oldPixelRatio(dpr, w, h, hand);
+  const got = renderPixelRatio(dpr, w, h, hand, scale);
+  const want = scale === 1 ? base : base * scale;
+  if (got !== want) ratioBad++;
+}
+ok(ratioBad === 0, '100% matches today\'s pixel ratio exactly, and a lower scale multiplies it');
+{
+  const full = renderPixelRatio(2, 2560, 1440, false, 1);
+  ok(full === 0.75, 'a large desktop at 100% still floors at 0.75');
+  ok(renderPixelRatio(2, 2560, 1440, false, 0.5) === 0.375, '50% of that floor is half the drawing buffer, not clamped back up');
+}
+{
+  const phone = renderPixelRatio(3, 390, 844, true, 1);
+  ok(phone === 1.35, 'a phone at 100% keeps the 1.35 handheld cap');
+  ok(renderPixelRatio(3, 390, 844, true, 0.5) === 0.675, '50% on that phone is half of 1.35');
+}
+ok(renderPixelRatio(2, 1280, 720, false) === oldPixelRatio(2, 1280, 720, false), 'a missing scale is 100%');
+ok(renderPixelRatio(2, 1920, 1080, false, NaN) === oldPixelRatio(2, 1920, 1080, false), 'a non-finite scale is 100%');
+{
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const renderSrc = readFileSync(new URL('../render.mjs', import.meta.url), 'utf8');
+  const slider = page.match(/<input id="setres"[^>]*>/);
+  ok(!!slider && slider[0].includes('type="range"') && slider[0].includes(`min="${RENDER_SCALE_MIN}"`) && slider[0].includes(`max="${RENDER_SCALE_MAX}"`) && slider[0].includes(`step="${RENDER_SCALE_STEP}"`), 'settings panel slider matches the validated range and step');
+  ok(page.includes('for="setres"') && page.includes('Render resolution') && page.includes('id="setresval"') && page.includes('aria-describedby="setreshelp"'), 'render resolution has a label, a readout, and a description');
+  ok(page.includes('setRenderScale'), 'live play applies the scale on the renderer');
+  ok(renderSrc.includes('renderPixelRatio') && renderSrc.includes('setPixelRatio') && renderSrc.includes('setRenderScale'), 'the renderer sets pixel ratio from the shared function and can change it live');
 }
 
 console.log(fail ? `${fail} failed` : 'settings ok');
