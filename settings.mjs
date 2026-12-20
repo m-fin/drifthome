@@ -35,12 +35,14 @@ export const DEFAULT_SETTINGS = Object.freeze({
   stickDeadzone: 0.15,
   fov: 58,
   renderScale: 1,
+  showHud: true,
+  sound: true,
 });
 
 const SENS_MIN = 0.25, SENS_MAX = 3, DZ_MIN = 0, DZ_MAX = 0.5;
 
 export function defaultSettings() {
-  return { lookSensitivity: DEFAULT_SETTINGS.lookSensitivity, invertY: DEFAULT_SETTINGS.invertY, stickDeadzone: DEFAULT_SETTINGS.stickDeadzone, fov: DEFAULT_SETTINGS.fov, renderScale: DEFAULT_SETTINGS.renderScale };
+  return { lookSensitivity: DEFAULT_SETTINGS.lookSensitivity, invertY: DEFAULT_SETTINGS.invertY, stickDeadzone: DEFAULT_SETTINGS.stickDeadzone, fov: DEFAULT_SETTINGS.fov, renderScale: DEFAULT_SETTINGS.renderScale, showHud: DEFAULT_SETTINGS.showHud, sound: DEFAULT_SETTINGS.sound };
 }
 
 function pickNum(value, min, max, fallback) {
@@ -62,6 +64,8 @@ export function parseSettings(raw) {
       stickDeadzone: pickNum(data.stickDeadzone, DZ_MIN, DZ_MAX, DEFAULT_SETTINGS.stickDeadzone),
       fov: pickNum(data.fov, FOV_MIN, FOV_MAX, DEFAULT_SETTINGS.fov),
       renderScale: pickNum(data.renderScale, RENDER_SCALE_MIN, RENDER_SCALE_MAX, DEFAULT_SETTINGS.renderScale),
+      showHud: data.showHud !== false,
+      sound: data.sound !== false,
     };
   } catch {
     return defaultSettings();
@@ -88,6 +92,8 @@ export function saveSettings(storage, settings) {
       stickDeadzone: src.stickDeadzone,
       fov: src.fov,
       renderScale: src.renderScale,
+      showHud: src.showHud,
+      sound: src.sound,
     });
     storage.setItem(STORAGE_KEY, JSON.stringify({ v: SETTINGS_VERSION, ...clean }));
     return true;
@@ -134,6 +140,17 @@ export function renderPixelRatio(dpr, width, height, handheld, renderScale = 1) 
   pr = Math.max(0.75, Math.min(pr, hand ? 1.35 : 1.6));
   const scale = typeof renderScale === 'number' && Number.isFinite(renderScale) && renderScale > 0 ? renderScale : 1;
   return scale === 1 ? pr : pr * scale;
+}
+
+// ?hud=0 always hides the HUD. Otherwise the saved Show HUD flag, defaulting to on.
+export function effectiveShowHud(settings, urlHudParam) {
+  if (urlHudParam === '0') return false;
+  return settings?.showHud !== false;
+}
+
+// Self-Driving chime. Missing or non-boolean sound stays on; only explicit false mutes it.
+export function shouldPlaySound(settings) {
+  return settings?.sound !== false;
 }
 
 export function lookScale(settings) {
