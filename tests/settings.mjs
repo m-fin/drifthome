@@ -1,4 +1,4 @@
-// Player settings: parse, look scale, stick deadzone, field of view, and render resolution. The sim does not import this.
+// Player settings: parse, look scale, stick deadzone, field of view, render resolution, HUD, and sound. The sim does not import this.
 // node tests/settings.mjs
 import { readFileSync } from 'node:fs';
 import {
@@ -7,6 +7,7 @@ import {
   RENDER_SCALE_MIN, RENDER_SCALE_MAX, RENDER_SCALE_STEP,
   defaultSettings, parseSettings, loadSettings, saveSettings, lookScale,
   builtinFov, activeFov, playFovOverride, renderPixelRatio,
+  effectiveShowHud, shouldPlaySound,
   pointerLook, footStickLook, helmStickLook, axisDeadzone, radialStick,
 } from '../settings.mjs';
 
@@ -28,6 +29,8 @@ ok(LOOK.stickHelm.yaw === 1.7 && LOOK.stickHelm.pitch === 1.25, 'helm right stic
 const fresh = defaultSettings();
 fresh.lookSensitivity = 9;
 ok(defaultSettings().lookSensitivity === 1 && defaultSettings().fov === 58 && DEFAULT_SETTINGS.lookSensitivity === 1, 'defaultSettings() is a copy');
+ok(DEFAULT_SETTINGS.showHud === true && DEFAULT_SETTINGS.sound === true, 'HUD and sound default to on');
+ok(defaultSettings().showHud === true && defaultSettings().sound === true, 'defaultSettings() copies HUD and sound');
 
 // --- parse: invalid / missing / out of range fall back per field, or entirely when the blob is unusable
 const hostile = [undefined, null, '', '   ', 'nope', 'null', '[]', '0', 'true', '{', 1, true, false, [], () => {}];
@@ -93,6 +96,30 @@ for (const bad of [0.499, 1.001, 0, 0.25, 2, 50, 100, NaN, Infinity, -Infinity, 
   ok(g.renderScale === 1 && g.fov === 80 && g.lookSensitivity === 1.5 && g.invertY === true && g.stickDeadzone === 0.2, `render resolution ${bad} falls back to 100%, other fields kept`);
 }
 ok(parseSettings({ v: 2, renderScale: 0.5, lookSensitivity: 2 }).renderScale === 1, 'wrong version drops a valid render resolution');
+
+// --- HUD and sound: default on. Older v1 blobs omit them. Only explicit false turns them off.
+{
+  const copy = defaultSettings();
+  copy.showHud = false; copy.sound = false;
+  ok(defaultSettings().showHud === true && defaultSettings().sound === true && DEFAULT_SETTINGS.showHud === true && DEFAULT_SETTINGS.sound === true, 'defaultSettings() copies HUD and sound independently');
+}
+for (const h of hostile) {
+  const g = parseSettings(h);
+  ok(g.showHud === true && g.sound === true, `hostile ${JSON.stringify(h)} HUD and sound -> on`);
+}
+{
+  const g = parseSettings({ v: 1, lookSensitivity: 2, invertY: true, stickDeadzone: 0.3, fov: 73, renderScale: 0.7 });
+  ok(g.showHud === true && g.sound === true && g.fov === 73 && g.renderScale === 0.7 && g.lookSensitivity === 2 && g.invertY === true && g.stickDeadzone === 0.3, 'v1 blob without HUD or sound stays on and keeps the rest');
+}
+ok(parseSettings({ v: 1, showHud: true, sound: true }).showHud === true && parseSettings({ v: 1, showHud: true, sound: true }).sound === true, 'explicit HUD and sound true');
+ok(parseSettings({ v: 1, showHud: false }).showHud === false && parseSettings({ v: 1, showHud: false }).sound === true, 'explicit showHud false keeps sound on');
+ok(parseSettings({ v: 1, sound: false }).sound === false && parseSettings({ v: 1, sound: false }).showHud === true, 'explicit sound false keeps HUD on');
+ok(parseSettings({ v: 1, showHud: false, sound: false }).showHud === false && parseSettings({ v: 1, showHud: false, sound: false }).sound === false, 'both explicit false');
+for (const bad of [0, 1, 'false', 'true', '0', '', null, undefined, [], {}]) {
+  const g = parseSettings({ v: 1, lookSensitivity: 1.5, invertY: true, stickDeadzone: 0.2, fov: 80, renderScale: 0.6, showHud: bad, sound: bad });
+  ok(g.showHud === true && g.sound === true && g.fov === 80 && g.renderScale === 0.6 && g.lookSensitivity === 1.5 && g.invertY === true && g.stickDeadzone === 0.2, `HUD/sound ${JSON.stringify(bad)} falls back to on, other fields kept`);
+}
+ok(parseSettings({ v: 2, showHud: false, sound: false, lookSensitivity: 2 }).showHud === true && parseSettings({ v: 2, showHud: false, sound: false }).sound === true, 'wrong version drops explicit HUD and sound false');
 
 // --- storage: missing, throwing, and round-trip
 function mem(initial = {}) {
@@ -176,6 +203,35 @@ ok(saveSettings({ setItem() { throw new Error('quota'); } }, defaultSettings()) 
   const s = mem();
   saveSettings(s, { lookSensitivity: 2, invertY: false, stickDeadzone: 0.15, fov: 58, renderScale: 4 });
   ok(loadSettings(s).renderScale === 1 && loadSettings(s).lookSensitivity === 2, 'save writes 100% when given an out-of-range render resolution');
+}
+{
+  const s = mem();
+  const want = parseSettings({ v: 1, lookSensitivity: 2, invertY: true, stickDeadzone: 0.2, fov: 73, renderScale: 0.5, showHud: false, sound: false });
+  ok(saveSettings(s, want) === true, 'save with HUD and sound off returns true');
+  const raw = JSON.parse(s.dump()[STORAGE_KEY]);
+  ok(raw.v === 1 && raw.showHud === false && raw.sound === false && raw.fov === 73 && raw.renderScale === 0.5, 'saved blob keeps HUD and sound false');
+  const got = loadSettings(s);
+  ok(got.showHud === false && got.sound === false && got.fov === 73 && got.renderScale === 0.5 && got.lookSensitivity === 2 && got.invertY === true && got.stickDeadzone === 0.2, 'HUD and sound round trip');
+}
+{
+  const s = mem({ [STORAGE_KEY]: '{"v":1,"lookSensitivity":1.25,"invertY":true,"stickDeadzone":0.2,"fov":80,"renderScale":0.7}' });
+  const got = loadSettings(s);
+  ok(got.showHud === true && got.sound === true && got.fov === 80 && got.renderScale === 0.7 && got.lookSensitivity === 1.25 && got.invertY === true && got.stickDeadzone === 0.2, 'old blob without HUD or sound stays on and keeps the rest');
+}
+{
+  const s = mem({ [STORAGE_KEY]: '{"v":1,"lookSensitivity":1.5,"invertY":false,"stickDeadzone":0.2,"fov":70,"renderScale":0.8,"showHud":"no","sound":0}' });
+  const got = loadSettings(s);
+  ok(got.showHud === true && got.sound === true && got.fov === 70 && got.lookSensitivity === 1.5, 'load replaces non-boolean HUD and sound with on');
+}
+{
+  const s = mem();
+  saveSettings(s, { lookSensitivity: 2, invertY: false, stickDeadzone: 0.15, fov: 58, renderScale: 1, showHud: false, sound: false });
+  ok(loadSettings(s).showHud === false && loadSettings(s).sound === false && loadSettings(s).lookSensitivity === 2, 'save writes explicit HUD and sound false');
+}
+{
+  const s = mem();
+  saveSettings(s, { lookSensitivity: 2, invertY: false, stickDeadzone: 0.15, fov: 58, renderScale: 1 });
+  ok(loadSettings(s).showHud === true && loadSettings(s).sound === true && loadSettings(s).lookSensitivity === 2, 'save writes HUD and sound on when those fields are omitted');
 }
 
 // --- fov: default keeps every current player camera; any other value replaces cabin and chase
@@ -310,6 +366,24 @@ ok(renderPixelRatio(2, 1920, 1080, false, NaN) === oldPixelRatio(2, 1920, 1080, 
   ok(page.includes('for="setres"') && page.includes('Render resolution') && page.includes('id="setresval"') && page.includes('aria-describedby="setreshelp"'), 'render resolution has a label, a readout, and a description');
   ok(page.includes('setRenderScale'), 'live play applies the scale on the renderer');
   ok(renderSrc.includes('renderPixelRatio') && renderSrc.includes('setPixelRatio') && renderSrc.includes('setRenderScale'), 'the renderer sets pixel ratio from the shared function and can change it live');
+}
+
+// --- HUD visibility and the Self-Driving chime. ?hud=0 wins over the saved flag.
+ok(effectiveShowHud(defaultSettings(), null) === true && effectiveShowHud(defaultSettings(), undefined) === true && effectiveShowHud(defaultSettings(), '1') === true, 'default settings show the HUD');
+ok(effectiveShowHud({ showHud: true }, null) === true && effectiveShowHud({ showHud: false }, null) === false, 'saved showHud false hides the HUD');
+ok(effectiveShowHud({ showHud: true }, '0') === false && effectiveShowHud({ showHud: false }, '0') === false && effectiveShowHud(defaultSettings(), '0') === false, '?hud=0 hides the HUD even when the setting is on');
+ok(effectiveShowHud({}, null) === true && effectiveShowHud(null, null) === true && effectiveShowHud(undefined, '1') === true, 'missing settings still show the HUD');
+ok(effectiveShowHud({ showHud: 0 }, null) === true && effectiveShowHud({ showHud: 'false' }, null) === true, 'non-boolean showHud still shows the HUD');
+ok(shouldPlaySound(defaultSettings()) === true && shouldPlaySound({ sound: true }) === true, 'default settings play the chime');
+ok(shouldPlaySound({ sound: false }) === false, 'saved sound false mutes the chime');
+ok(shouldPlaySound({}) === true && shouldPlaySound(null) === true && shouldPlaySound(undefined) === true, 'missing settings still play the chime');
+ok(shouldPlaySound({ sound: 0 }) === true && shouldPlaySound({ sound: 'false' }) === true, 'non-boolean sound still plays the chime');
+{
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  ok(page.includes('id="sethud"') && page.includes('for="sethud"') && page.includes('Show HUD') && page.includes('id="sethudhelp"') && page.includes('?hud=0 hides the HUD.'), 'settings panel has a Show HUD checkbox and a ?hud=0 note');
+  ok(page.includes('id="setsound"') && page.includes('for="setsound"') && page.includes('Sound effects'), 'settings panel has a Sound effects checkbox');
+  ok(page.includes('effectiveShowHud') && page.includes('shouldPlaySound') && page.includes('id="hud"'), 'live play uses the shared HUD and sound helpers');
+  ok(page.includes('<th scope="row">U</th>') && page.includes('Show or hide the HUD'), 'controls list documents U');
 }
 
 console.log(fail ? `${fail} failed` : 'settings ok');
