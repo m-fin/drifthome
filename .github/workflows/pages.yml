@@ -23,6 +23,8 @@ jobs:
           mkdir _site
           cp index.html *.mjs LICENSE _site/
           cp -r vendor _site/vendor
+          cp manifest.webmanifest sw.js _site/
+          cp -r icons _site/icons
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
